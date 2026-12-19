@@ -12,7 +12,8 @@
     "format": "prettier --write .",
     "test": "vitest run",
     "test:watch": "vitest",
-    "gen:api": "bun scripts/gen-api.ts"
+    "gen:api": "bun scripts/gen-api.ts",
+    "build:lambda": "bun build aws/trip-check.ts --target=node --format=cjs --external \"@aws-sdk/*\" --outfile /tmp/raahi-lambda/index.js"
   },
   "overrides": {
     "rolldown": "1.2.1",
