@@ -32,7 +32,7 @@ export const AskAssistantOutput = z.object({
   // What the assistant understood the traveller to say.
   heard: z.string(),
   reply: z.string(),
-  // Spoken reply as a WAV file, base64; null when speech could not be made.
+  // Spoken reply, base64, in the format audioMime names (WAV or MP3); null when speech could not be made.
   audioBase64: z.string().nullable(),
   audioMime: z.string(),
 });

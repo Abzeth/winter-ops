@@ -14,7 +14,7 @@ export interface SpokenAlertInput {
 
 export interface SpokenAlert {
   text: string;
-  // WAV, base64; null when no voice could be made.
+  // Base64 audio in audioMime's format; null when no voice could be made.
   audioBase64: string | null;
   audioMime: string;
 }
@@ -46,5 +46,5 @@ export async function makeSpokenAlert(input: SpokenAlertInput): Promise<SpokenAl
   );
   const text = input.language === "en" ? english : await translate(english, input.language);
   const audio = await speak(text, input.language);
-  return { text, audioBase64: audio ? bytesToBase64(audio) : null, audioMime: "audio/wav" };
+  return { text, audioBase64: audio ? bytesToBase64(audio.bytes) : null, audioMime: audio?.mime ?? "audio/wav" };
 }

@@ -34,8 +34,8 @@ export const Route = createFileRoute("/api/public/assistant")({
           return {
             heard,
             reply,
-            audioBase64: speech ? bytesToBase64(speech) : null,
-            audioMime: "audio/wav",
+            audioBase64: speech ? bytesToBase64(speech.bytes) : null,
+            audioMime: speech?.mime ?? "audio/wav",
           };
         },
       }),

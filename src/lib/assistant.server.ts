@@ -1,6 +1,7 @@
 import { generateSpeech, streamResponse, transcribeAudio } from "@lovable.dev/ai-gateway";
 
 import type { LanguageCode } from "./api-schemas/assistant";
+import { pollySpeak, pollySpeaks } from "./aws.server";
 import { RAIL_TOOLS, runRailLookup } from "./railcore.server";
 import { savedTripLookup } from "./trip-store.server";
 
@@ -203,16 +204,29 @@ async function speakOnce(text: string, languageCode: string | null): Promise<Uin
   return new Uint8Array(await blob.arrayBuffer());
 }
 
-// Returns WAV bytes, or null when no voice could be made for this language.
-export async function speak(text: string, language: LanguageCode): Promise<Uint8Array | null> {
+export interface Speech {
+  bytes: Uint8Array;
+  mime: string;
+}
+
+// Amazon Polly where it has the language (English and Hindi), the Gemini voice for every other
+// language and whenever Polly fails. Null when no voice could be made.
+export async function speak(text: string, language: LanguageCode): Promise<Speech | null> {
+  if (pollySpeaks(language)) {
+    try {
+      return { bytes: await pollySpeak(text, language), mime: "audio/mpeg" };
+    } catch (error) {
+      console.error("Polly speech failed, using the other voice", language, error);
+    }
+  }
   try {
-    return await speakOnce(text, LANGUAGES[language].speech);
+    return { bytes: await speakOnce(text, LANGUAGES[language].speech), mime: "audio/wav" };
   } catch (error) {
     console.error("speech with locale failed", language, error);
   }
   try {
     // Some locales are unknown to the voice; it can still read the script on its own.
-    return await speakOnce(text, null);
+    return { bytes: await speakOnce(text, null), mime: "audio/wav" };
   } catch (error) {
     console.error("speech without locale failed", language, error);
     return null;

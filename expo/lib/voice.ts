@@ -44,7 +44,8 @@ export function speakReply(base64: string, mime: string, onEnd: () => void) {
       source = `data:${mime};base64,${base64}`;
     } else {
       // The phone's player needs a file; two names alternate so a playing file is never overwritten.
-      const file = new File(Paths.cache, `reply-${replyCount++ % 2}.wav`);
+      const extension = mime.includes("mpeg") || mime.includes("mp3") ? "mp3" : "wav";
+      const file = new File(Paths.cache, `reply-${replyCount++ % 2}.${extension}`);
       if (file.exists) file.delete();
       file.create();
       file.write(base64ToBytes(base64));
