@@ -6,8 +6,8 @@
 - [x] Web page: trip setup, Green / Amber / Red route card, Demo Simulator, ranked backups, spoken alert player (demo data, labelled)
 - [x] AWS DynamoDB: saved trip, preferences and last alerted state per account; the voice assistant can read the saved trip
 - [x] Amazon Polly voice for English and Hindi (replies and alerts); other languages keep the existing voice
-- [x] SNS topic `raahi-alerts` created with the alert email subscribed (waiting on the user confirming the email)
-- [ ] Lambda `raahi-trip-check` + EventBridge 5-minute schedule: code written and tested (`aws/trip-check.ts`, `bun run build:lambda`); creating it in AWS waits on the user attaching AWSLambda_FullAccess to Winter-arc (iam:PassRole and invoke were refused)
+- [x] SNS topic `raahi-alerts` with abzethmohammed@gmail.com subscribed (waiting on the user confirming the email)
+- [x] Lambda `raahi-trip-check` (`aws/trip-check.ts`, `bun run build:lambda`) run every 5 minutes by EventBridge rule `raahi-trip-check-every-5-min`; disable the rule when the demo ends
 - [ ] Save journeys and their legs by voice (database tables)
 - [ ] Connection risk engine with tests (safe / at risk / broken / cancelled) driven by saved journeys
 - [ ] Delay simulator, clearly labelled as simulated
