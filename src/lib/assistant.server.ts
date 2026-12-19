@@ -1,6 +1,7 @@
 import { generateSpeech, streamResponse, transcribeAudio } from "@lovable.dev/ai-gateway";
 
-import type { LanguageCode } from "./api-schemas/assistant";
+import type { AskAssistantInput, LanguageCode } from "./api-schemas/assistant";
+import type { z } from "zod/v4";
 import { pollySpeak, pollySpeaks } from "./aws.server";
 import { RAIL_TOOLS, runRailLookup } from "./railcore.server";
 import { savedTripLookup } from "./trip-store.server";
@@ -231,4 +232,37 @@ export async function speak(text: string, language: LanguageCode): Promise<Speec
     console.error("speech without locale failed", language, error);
     return null;
   }
+}
+
+export type Conversation =
+  | { ok: true; heard: string; reply: string; audioBase64: string | null; audioMime: string }
+  | { ok: false; problem: "unreadable" | "too_short" | "not_heard" };
+
+// One turn with the traveller: hear (or read) them, work out the answer, speak it. Used by the phone and the web page.
+export async function converse(
+  input: z.output<typeof AskAssistantInput>,
+  userId: string,
+): Promise<Conversation> {
+  let heard = input.text ?? "";
+  if (input.audioBase64) {
+    let audio: Uint8Array<ArrayBuffer>;
+    try {
+      audio = base64ToBytes(input.audioBase64);
+    } catch {
+      return { ok: false, problem: "unreadable" };
+    }
+    if (audio.length < 1024) return { ok: false, problem: "too_short" };
+    heard = await listen(audio, input.audioMime ?? "audio/m4a", input.language);
+    if (!heard) return { ok: false, problem: "not_heard" };
+  }
+  const reply = await think(input.language, input.history, heard, userId);
+  if (!reply) throw new Error("assistant returned an empty reply");
+  const speech = await speak(reply, input.language);
+  return {
+    ok: true,
+    heard,
+    reply,
+    audioBase64: speech ? bytesToBase64(speech.bytes) : null,
+    audioMime: speech?.mime ?? "audio/wav",
+  };
 }

@@ -85,7 +85,7 @@ export function LiveCheck({
       if (data.ok) speakNowRef.current(data);
     },
   });
-  // The result is read aloud as soon as it arrives, in the alert language chosen above.
+  // The result is read aloud as soon as it arrives, in the chosen language.
   const say = useServerFn(speakLiveResult);
   const voice = useMutation({
     mutationFn: (input: { result: LiveConnectionResult; language: LanguageCode }) =>
@@ -116,10 +116,7 @@ export function LiveCheck({
   return (
     <section
       aria-labelledby="live-title"
-      className={cn(
-        "bg-card mt-6 rounded-2xl border-2 p-5 sm:p-6",
-        look ? look.edge : "border-border",
-      )}
+      className={cn("bg-card rounded-2xl border-2 p-5 sm:p-6", look ? look.edge : "border-border")}
     >
       <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3">
         <div className="min-w-0">
@@ -145,8 +142,8 @@ export function LiveCheck({
       </div>
       <p className="text-muted-foreground mt-1 text-sm">
         Real train times, checked when you press the button. Trains only: there are no live bus or
-        cab backups. The result is read aloud in the alert language set above. It uses the change
-        time set above ({changeMinutes} minutes).
+        cab backups. The result is read aloud in the language chosen in Talk or Trips. It uses the
+        change time from Trips ({changeMinutes} minutes).
       </p>
 
       {signedIn ? (

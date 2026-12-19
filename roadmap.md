@@ -10,8 +10,9 @@
 - [x] Lambda `raahi-trip-check` (`aws/trip-check.ts`, `bun run build:lambda`) run every 5 minutes by EventBridge rule `raahi-trip-check-every-5-min`; disable the rule when the demo ends
 - [x] Web page: "Check two real trains" live section through RailCore (signed-in, checked only on button press; trains only)
 - [x] Web page: live check result read aloud in the chosen alert language right after Check live
-- [ ] Web page: mic to talk to Raahi in the browser (same assistant as the phone app)
+- [x] Web page: mic to talk to Raahi in the browser (same assistant as the phone app)
 - [ ] Phone app: trip screens (demo trips, Green / Amber / Red card, Demo Simulator, backups, spoken alert) and the live two-train check
+- [x] Web page reshaped like the user's recording: Talk is the first screen (greeting, conversation, docked mic, language chip, type toggle); Trips and Live check are sections beside it
 - [ ] Save journeys and their legs by voice (database tables)
 - [ ] Connection risk engine with tests (safe / at risk / broken / cancelled) driven by saved journeys
 - [ ] Delay simulator, clearly labelled as simulated

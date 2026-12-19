@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { z } from "zod";
 
 import { LiveCheck } from "@/components/live-check";
+import { Talk } from "@/components/talk";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import {
@@ -43,6 +44,8 @@ const Search = z.object({
   cancelled: z.boolean().default(false).catch(false),
   change: z.number().default(20).catch(20),
   lang: z.string().default("en").catch("en"),
+  // talk | trips | live
+  view: z.string().default("talk").catch("talk"),
 });
 
 const TITLE = "Raahi — connection watch for two-leg trips";
@@ -63,6 +66,12 @@ export const Route = createFileRoute("/")({
   }),
   component: TripBoard,
 });
+
+const VIEWS = [
+  { id: "talk", label: "Talk" },
+  { id: "trips", label: "Trips" },
+  { id: "live", label: "Live check" },
+] as const;
 
 const CHANGE_CHOICES = [10, 15, 20, 30];
 const DELAY_STEP = 25;
@@ -104,6 +113,7 @@ function TripBoard() {
   const changeMinutes = CHANGE_CHOICES.includes(search.change) ? search.change : 20;
   const language: LanguageCode = WEB_LANGUAGES.find((l) => l.code === search.lang)?.code ?? "en";
   const sim: Simulation = { delayMinutes, cancelled: search.cancelled };
+  const view = VIEWS.find((v) => v.id === search.view)?.id ?? "talk";
 
   const session = useQuery({
     queryKey: ["session"],
@@ -123,16 +133,18 @@ function TripBoard() {
   useEffect(() => {
     if (restored.current || !saved.data || search.trip !== "") return;
     restored.current = true;
+    const data = saved.data;
     void navigate({
       to: ".",
       replace: true,
-      search: {
-        trip: saved.data.tripId,
-        delay: saved.data.delayMinutes,
-        cancelled: saved.data.cancelled,
-        change: saved.data.changeMinutes,
-        lang: saved.data.language,
-      },
+      search: (prev) => ({
+        ...prev,
+        trip: data.tripId,
+        delay: data.delayMinutes,
+        cancelled: data.cancelled,
+        change: data.changeMinutes,
+        lang: data.language,
+      }),
     });
   }, [saved.data, search.trip, navigate]);
 
@@ -197,7 +209,7 @@ function TripBoard() {
       <header className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 py-5">
         <div className="min-w-0">
           <p className="text-primary text-sm font-semibold tracking-wide">RAAHI</p>
-          <h1 className="truncate text-xl font-semibold sm:text-2xl">Connection watch</h1>
+          <h1 className="truncate text-xl font-semibold sm:text-2xl">Voice travel assistant</h1>
         </div>
         {email ? (
           <div className="flex items-center gap-3">
@@ -215,149 +227,184 @@ function TripBoard() {
         )}
       </header>
 
-      <p className="border-risk/40 bg-risk/10 text-risk rounded-lg border px-4 py-3 text-sm">
-        <strong className="font-semibold">Demo data.</strong> The trips, times and prices in this
-        part are made up to show how Raahi works. For real trains, use "Check two real trains" lower
-        down.
-      </p>
-
-      <div className="mt-6 grid gap-6 lg:grid-cols-[22rem_minmax(0,1fr)]">
-        <div className="space-y-6">
-          <section
-            aria-labelledby="setup-title"
-            className="bg-card border-border rounded-2xl border p-5"
+      <nav aria-label="Sections" className="mb-6 flex gap-2">
+        {VIEWS.map((v) => (
+          <Link
+            key={v.id}
+            to="/"
+            search={(prev) => ({ ...prev, view: v.id })}
+            aria-current={view === v.id ? "page" : undefined}
+            className={cn(
+              "rounded-full px-4 py-2 text-sm font-semibold transition-colors",
+              view === v.id
+                ? "bg-primary text-primary-foreground"
+                : "bg-secondary text-secondary-foreground hover:bg-secondary/80",
+            )}
           >
-            <h2 id="setup-title" className="text-lg font-semibold">
-              Set up your trip
-            </h2>
-            <p className="text-muted-foreground mt-1 text-sm">Pick a two-leg trip to watch.</p>
-            <div role="radiogroup" aria-label="Demo trip" className="mt-4 space-y-2">
-              {DEMO_TRIPS.map((t) => {
-                const selected = t.id === trip?.id;
-                return (
-                  <button
-                    key={t.id}
-                    type="button"
-                    role="radio"
-                    aria-checked={selected}
-                    onClick={() => update({ trip: t.id, delay: 0, cancelled: false })}
-                    className={cn(
-                      "w-full cursor-pointer rounded-xl border px-4 py-3 text-left transition-colors",
-                      selected
-                        ? "border-primary bg-primary/15"
-                        : "border-border hover:bg-accent/60",
-                    )}
+            {v.label}
+          </Link>
+        ))}
+      </nav>
+
+      {view === "talk" ? (
+        <Talk
+          signedIn={Boolean(email)}
+          language={language}
+          onLanguage={(lang) => update({ lang })}
+        />
+      ) : null}
+
+      {view === "trips" ? (
+        <>
+          <p className="border-risk/40 bg-risk/10 text-risk rounded-lg border px-4 py-3 text-sm">
+            <strong className="font-semibold">Demo data.</strong> The trips, times and prices in
+            this part are made up to show how Raahi works. For real trains, open Live check or ask
+            Raahi in Talk.
+          </p>
+
+          <div className="mt-6 grid gap-6 lg:grid-cols-[22rem_minmax(0,1fr)]">
+            <div className="space-y-6">
+              <section
+                aria-labelledby="setup-title"
+                className="bg-card border-border rounded-2xl border p-5"
+              >
+                <h2 id="setup-title" className="text-lg font-semibold">
+                  Set up your trip
+                </h2>
+                <p className="text-muted-foreground mt-1 text-sm">Pick a two-leg trip to watch.</p>
+                <div role="radiogroup" aria-label="Demo trip" className="mt-4 space-y-2">
+                  {DEMO_TRIPS.map((t) => {
+                    const selected = t.id === trip?.id;
+                    return (
+                      <button
+                        key={t.id}
+                        type="button"
+                        role="radio"
+                        aria-checked={selected}
+                        onClick={() => update({ trip: t.id, delay: 0, cancelled: false })}
+                        className={cn(
+                          "w-full cursor-pointer rounded-xl border px-4 py-3 text-left transition-colors",
+                          selected
+                            ? "border-primary bg-primary/15"
+                            : "border-border hover:bg-accent/60",
+                        )}
+                      >
+                        <span className="block font-medium">
+                          {t.from} → {t.to}
+                        </span>
+                        <span className="text-muted-foreground block text-sm">
+                          Change at {t.via} · leaves {formatTime(t.leg1.departs)}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <div className="mt-5 space-y-2">
+                  <Label htmlFor="change-time">Time you need to change</Label>
+                  <Select
+                    value={String(changeMinutes)}
+                    onValueChange={(v) => update({ change: Number(v) })}
                   >
-                    <span className="block font-medium">
-                      {t.from} → {t.to}
-                    </span>
-                    <span className="text-muted-foreground block text-sm">
-                      Change at {t.via} · leaves {formatTime(t.leg1.departs)}
-                    </span>
-                  </button>
-                );
-              })}
+                    <SelectTrigger id="change-time" className="w-full">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {CHANGE_CHOICES.map((m) => (
+                        <SelectItem key={m} value={String(m)}>
+                          {m} minutes
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                <div className="mt-4 space-y-2">
+                  <Label htmlFor="alert-language">Spoken alert language</Label>
+                  <Select value={language} onValueChange={(v) => update({ lang: v })}>
+                    <SelectTrigger id="alert-language" className="w-full">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {WEB_LANGUAGES.map((l) => (
+                        <SelectItem key={l.code} value={l.code}>
+                          {l.own}
+                          {l.own === l.english ? "" : ` · ${l.english}`}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              </section>
+
+              <section
+                aria-labelledby="simulator-title"
+                className="bg-card border-border rounded-2xl border border-dashed p-5"
+              >
+                <h2 id="simulator-title" className="text-lg font-semibold">
+                  Demo Simulator
+                </h2>
+                <p className="text-muted-foreground mt-1 text-sm">
+                  Pretend something goes wrong on leg 1 and watch the trip react.
+                </p>
+                <div className="mt-4 grid gap-2">
+                  <Button
+                    variant="secondary"
+                    disabled={!trip || sim.cancelled || delayMinutes + DELAY_STEP > MAX_DELAY}
+                    onClick={() => update({ delay: delayMinutes + DELAY_STEP })}
+                  >
+                    <Clock aria-hidden /> Delay Leg 1 by 25 min
+                  </Button>
+                  <Button
+                    variant="secondary"
+                    disabled={!trip || sim.cancelled}
+                    onClick={() => update({ cancelled: true })}
+                  >
+                    <CircleX aria-hidden /> Cancel Leg 1
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    disabled={!trip || (!sim.cancelled && delayMinutes === 0)}
+                    onClick={() => update({ delay: 0, cancelled: false })}
+                  >
+                    <RotateCcw aria-hidden /> Reset to on time
+                  </Button>
+                </div>
+                {trip ? (
+                  <p className="text-muted-foreground mt-3 text-sm" role="status">
+                    {sim.cancelled
+                      ? "Simulating: leg 1 cancelled."
+                      : delayMinutes > 0
+                        ? `Simulating: leg 1 running ${delayMinutes} minutes late.`
+                        : "Simulating: everything on time."}
+                  </p>
+                ) : null}
+              </section>
             </div>
 
-            <div className="mt-5 space-y-2">
-              <Label htmlFor="change-time">Time you need to change</Label>
-              <Select
-                value={String(changeMinutes)}
-                onValueChange={(v) => update({ change: Number(v) })}
-              >
-                <SelectTrigger id="change-time" className="w-full">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {CHANGE_CHOICES.map((m) => (
-                    <SelectItem key={m} value={String(m)}>
-                      {m} minutes
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-
-            <div className="mt-4 space-y-2">
-              <Label htmlFor="alert-language">Spoken alert language</Label>
-              <Select value={language} onValueChange={(v) => update({ lang: v })}>
-                <SelectTrigger id="alert-language" className="w-full">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {WEB_LANGUAGES.map((l) => (
-                    <SelectItem key={l.code} value={l.code}>
-                      {l.own}
-                      {l.own === l.english ? "" : ` · ${l.english}`}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-          </section>
-
-          <section
-            aria-labelledby="simulator-title"
-            className="bg-card border-border rounded-2xl border border-dashed p-5"
-          >
-            <h2 id="simulator-title" className="text-lg font-semibold">
-              Demo Simulator
-            </h2>
-            <p className="text-muted-foreground mt-1 text-sm">
-              Pretend something goes wrong on leg 1 and watch the trip react.
-            </p>
-            <div className="mt-4 grid gap-2">
-              <Button
-                variant="secondary"
-                disabled={!trip || sim.cancelled || delayMinutes + DELAY_STEP > MAX_DELAY}
-                onClick={() => update({ delay: delayMinutes + DELAY_STEP })}
-              >
-                <Clock aria-hidden /> Delay Leg 1 by 25 min
-              </Button>
-              <Button
-                variant="secondary"
-                disabled={!trip || sim.cancelled}
-                onClick={() => update({ cancelled: true })}
-              >
-                <CircleX aria-hidden /> Cancel Leg 1
-              </Button>
-              <Button
-                variant="ghost"
-                disabled={!trip || (!sim.cancelled && delayMinutes === 0)}
-                onClick={() => update({ delay: 0, cancelled: false })}
-              >
-                <RotateCcw aria-hidden /> Reset to on time
-              </Button>
-            </div>
             {trip ? (
-              <p className="text-muted-foreground mt-3 text-sm" role="status">
-                {sim.cancelled
-                  ? "Simulating: leg 1 cancelled."
-                  : delayMinutes > 0
-                    ? `Simulating: leg 1 running ${delayMinutes} minutes late.`
-                    : "Simulating: everything on time."}
-              </p>
-            ) : null}
-          </section>
-        </div>
+              <ActiveTrip
+                trip={trip}
+                sim={sim}
+                changeMinutes={changeMinutes}
+                language={language}
+                signedIn={Boolean(email)}
+                saveNote={saveNote}
+              />
+            ) : (
+              <section className="border-border text-muted-foreground flex min-h-64 items-center justify-center rounded-2xl border border-dashed p-8 text-center">
+                <p>
+                  Your active trip will show here. Pick a trip on the left to start watching it.
+                </p>
+              </section>
+            )}
+          </div>
+        </>
+      ) : null}
 
-        {trip ? (
-          <ActiveTrip
-            trip={trip}
-            sim={sim}
-            changeMinutes={changeMinutes}
-            language={language}
-            signedIn={Boolean(email)}
-            saveNote={saveNote}
-          />
-        ) : (
-          <section className="border-border text-muted-foreground flex min-h-64 items-center justify-center rounded-2xl border border-dashed p-8 text-center">
-            <p>Your active trip will show here. Pick a trip on the left to start watching it.</p>
-          </section>
-        )}
-      </div>
-
-      <LiveCheck signedIn={Boolean(email)} changeMinutes={changeMinutes} language={language} />
+      {view === "live" ? (
+        <LiveCheck signedIn={Boolean(email)} changeMinutes={changeMinutes} language={language} />
+      ) : null}
     </div>
   );
 }
