@@ -2,6 +2,7 @@ import { streamResponse } from "@lovable.dev/ai-gateway";
 
 import type { LanguageCode } from "./api-schemas/assistant";
 import { LANGUAGES, bytesToBase64, speak } from "./assistant.server";
+import { liveAlertText, type LiveSpeech } from "./live-text";
 import { alertText, findTrip } from "./trips";
 
 export interface SpokenAlertInput {
@@ -44,7 +45,23 @@ export async function makeSpokenAlert(input: SpokenAlertInput): Promise<SpokenAl
     { delayMinutes: input.delayMinutes, cancelled: input.cancelled },
     input.changeMinutes,
   );
-  const text = input.language === "en" ? english : await translate(english, input.language);
-  const audio = await speak(text, input.language);
-  return { text, audioBase64: audio ? bytesToBase64(audio.bytes) : null, audioMime: audio?.mime ?? "audio/wav" };
+  return voiced(english, input.language);
+}
+
+// A live two-train check read aloud: worded here from the checked result's fields, not from free text.
+export async function makeSpokenLiveResult(
+  result: LiveSpeech,
+  language: LanguageCode,
+): Promise<SpokenAlert> {
+  return voiced(liveAlertText(result), language);
+}
+
+async function voiced(english: string, language: LanguageCode): Promise<SpokenAlert> {
+  const text = language === "en" ? english : await translate(english, language);
+  const audio = await speak(text, language);
+  return {
+    text,
+    audioBase64: audio ? bytesToBase64(audio.bytes) : null,
+    audioMime: audio?.mime ?? "audio/wav",
+  };
 }

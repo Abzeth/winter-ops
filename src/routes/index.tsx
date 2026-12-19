@@ -357,7 +357,7 @@ function TripBoard() {
         )}
       </div>
 
-      <LiveCheck signedIn={Boolean(email)} changeMinutes={changeMinutes} />
+      <LiveCheck signedIn={Boolean(email)} changeMinutes={changeMinutes} language={language} />
     </div>
   );
 }

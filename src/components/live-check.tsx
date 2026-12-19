@@ -2,12 +2,14 @@ import { useMutation } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { Radio } from "lucide-react";
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { checkLiveConnection } from "@/lib/live-check.functions";
+import type { LanguageCode } from "@/lib/api-schemas/assistant";
+import { checkLiveConnection, speakLiveResult } from "@/lib/live-check.functions";
+import { liveVerdictSentence } from "@/lib/live-text";
 import type { LiveConnectionResult, LiveTrainLine } from "@/lib/railcore.server";
 import { cn } from "@/lib/utils";
 
@@ -38,20 +40,6 @@ const LOOKS = {
   },
 } as const;
 
-function sentence(result: LiveConnectionResult): string {
-  const gap = result.gapMinutes ?? 0;
-  switch (result.verdict) {
-    case "safe":
-      return `Your change is safe. You will have ${gap} minutes, and you need ${result.changeMinutes}.`;
-    case "at_risk":
-      return `Your change is at risk. You will have only ${gap} minutes, and you need ${result.changeMinutes}.`;
-    case "broken":
-      return `You will miss this connection. The second train leaves ${Math.abs(gap)} minutes before you arrive.`;
-    default:
-      return "One of these trains is cancelled.";
-  }
-}
-
 function TrainLine({ title, train }: { title: string; train: LiveTrainLine | undefined }) {
   if (!train) return null;
   return (
@@ -75,14 +63,17 @@ function TrainLine({ title, train }: { title: string; train: LiveTrainLine | und
 export function LiveCheck({
   signedIn,
   changeMinutes,
+  language,
 }: {
   signedIn: boolean;
   changeMinutes: number;
+  language: LanguageCode;
 }) {
   const [arriving, setArriving] = useState("");
   const [departing, setDeparting] = useState("");
   const [station, setStation] = useState("");
   const check = useServerFn(checkLiveConnection);
+  const speakNowRef = useRef<(r: LiveConnectionResult) => void>(() => {});
   const run = useMutation({
     mutationFn: (input: {
       arrivingTrain: string;
@@ -90,12 +81,30 @@ export function LiveCheck({
       station: string;
       changeMinutes: number;
     }) => check({ data: input }),
+    onSuccess: (data) => {
+      if (data.ok) speakNowRef.current(data);
+    },
   });
+  // The result is read aloud as soon as it arrives, in the alert language chosen above.
+  const say = useServerFn(speakLiveResult);
+  const voice = useMutation({
+    mutationFn: (input: { result: LiveConnectionResult; language: LanguageCode }) =>
+      say({
+        data: {
+          language: input.language,
+          result: { ...input.result, verdict: input.result.verdict ?? "cancelled" },
+        },
+      }),
+  });
+  const { mutate: speakNow, reset: resetVoice } = voice;
+  speakNowRef.current = (r) => speakNow({ result: r, language });
   const result = run.data;
+  const clip = voice.data;
   const look = result?.ok && result.verdict ? LOOKS[result.verdict] : null;
 
   function submit(event: FormEvent) {
     event.preventDefault();
+    resetVoice();
     run.mutate({
       arrivingTrain: arriving.trim(),
       departingTrain: departing.trim(),
@@ -136,7 +145,8 @@ export function LiveCheck({
       </div>
       <p className="text-muted-foreground mt-1 text-sm">
         Real train times, checked when you press the button. Trains only: there are no live bus or
-        cab backups. It uses the change time set above ({changeMinutes} minutes).
+        cab backups. The result is read aloud in the alert language set above. It uses the change
+        time set above ({changeMinutes} minutes).
       </p>
 
       {signedIn ? (
@@ -207,7 +217,7 @@ export function LiveCheck({
       {result?.ok ? (
         <div className="mt-5">
           <p className="text-lg font-medium" role="status">
-            {sentence(result)}
+            {liveVerdictSentence(result)}
           </p>
           {result.laterRun ? (
             <p className="text-muted-foreground mt-1 text-sm">
@@ -215,6 +225,36 @@ export function LiveCheck({
               run.
             </p>
           ) : null}
+          <div className="mt-4" data-testid="live-voice">
+            {voice.isPending ? (
+              <p className="text-muted-foreground text-sm">Making the voice…</p>
+            ) : voice.isError ? (
+              <p role="alert" className="text-risk text-sm">
+                The result couldn't be read aloud just now. Press Check live to try again.
+              </p>
+            ) : clip?.audioBase64 ? (
+              <>
+                {language !== "en" ? (
+                  <p className="text-muted-foreground mb-2" lang={language}>
+                    {clip.text}
+                  </p>
+                ) : null}
+                <audio
+                  controls
+                  autoPlay
+                  src={`data:${clip.audioMime};base64,${clip.audioBase64}`}
+                  className="w-full"
+                >
+                  <track kind="captions" />
+                </audio>
+              </>
+            ) : clip ? (
+              <p className="text-muted-foreground text-sm">
+                A voice couldn't be made for this language, so the result is shown as text:{" "}
+                <span lang={language}>{clip.text}</span>
+              </p>
+            ) : null}
+          </div>
           <dl className="mt-4 grid gap-4 sm:grid-cols-2">
             <TrainLine title="Arriving train" train={result.arriving} />
             <TrainLine title="Onward train" train={result.departing} />
