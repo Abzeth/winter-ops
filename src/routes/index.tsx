@@ -116,8 +116,8 @@ function TripBoard() {
 
   async function signOut() {
     await queryClient.cancelQueries();
-    queryClient.clear();
     await supabase.auth.signOut();
+    // The page stays open after sign-out, so update the session in place rather than clearing the cache.
     queryClient.setQueryData(["session"], null);
   }
 
