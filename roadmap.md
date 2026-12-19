@@ -11,7 +11,7 @@
 - [x] Web page: "Check two real trains" live section through RailCore (signed-in, checked only on button press; trains only)
 - [x] Web page: live check result read aloud in the chosen alert language right after Check live
 - [x] Web page: mic to talk to Raahi in the browser (same assistant as the phone app)
-- [ ] Phone app: trip screens (demo trips, Green / Amber / Red card, Demo Simulator, backups, spoken alert) and the live two-train check
+- [x] Phone app: Trips screen (demo trips, status, Demo Simulator, backups, spoken alert) and spoken live two-train check, opened from the home screen
 - [x] Web page reshaped like the user's recording: Talk is the first screen (greeting, conversation, docked mic, language chip, type toggle); Trips and Live check are sections beside it
 - [ ] Save journeys and their legs by voice (database tables)
 - [ ] Connection risk engine with tests (safe / at risk / broken / cancelled) driven by saved journeys

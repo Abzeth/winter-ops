@@ -57,7 +57,7 @@ const MAX_LISTEN_MS = 25_000;
 const STARTERS = [
   "Where is train 12637 right now?",
   "Which trains go from Chennai to Madurai tomorrow?",
-  "What can you help me with?",
+  "How is my saved trip?",
 ];
 
 const STATUS: Record<Phase, string> = {
@@ -261,6 +261,15 @@ export default function AssistantScreen() {
       <Text className="pt-item text-[13px] leading-[18px] text-muted-foreground">
         I check live Indian Railways trains. I don't have bus timings or fares yet.
       </Text>
+      <Pressable
+        accessibilityRole="button"
+        onPress={() => router.push("/trips")}
+        className="mt-inset min-h-[52px] flex-row items-center gap-item rounded-control bg-secondary px-4 active:opacity-80"
+      >
+        <SymbolView {...symbolProps("tram")} size={20} tintColor={c.foreground} />
+        <Text className="flex-1 text-[17px] font-semibold text-foreground">Trips and live check</Text>
+        <SymbolView {...symbolProps("chevron.right")} size={16} tintColor={c.mutedForeground} />
+      </Pressable>
     </View>
   );
 

@@ -116,6 +116,196 @@
       }
     },
     {
+      "name": "checkLiveTrains",
+      "method": "POST",
+      "path": "/api/public/live-check",
+      "file": "src/routes/api/public/live-check.ts",
+      "summary": "Check from live RailCore data whether a change between two real trains works, and read the result aloud.",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "arrivingTrain": {
+            "type": "string",
+            "pattern": "^[0-9A-Za-z]{4,6}$"
+          },
+          "departingTrain": {
+            "type": "string",
+            "pattern": "^[0-9A-Za-z]{4,6}$"
+          },
+          "station": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 40
+          },
+          "changeMinutes": {
+            "type": "integer",
+            "minimum": 5,
+            "maximum": 120
+          },
+          "language": {
+            "type": "string",
+            "enum": [
+              "en",
+              "hi",
+              "bn",
+              "te",
+              "mr",
+              "ta",
+              "ur",
+              "gu",
+              "kn",
+              "ml",
+              "or",
+              "pa",
+              "as",
+              "mai",
+              "sa",
+              "ne",
+              "kok",
+              "sd",
+              "doi",
+              "ks",
+              "mni",
+              "brx",
+              "sat"
+            ]
+          }
+        },
+        "required": [
+          "arrivingTrain",
+          "departingTrain",
+          "station",
+          "changeMinutes",
+          "language"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "ok": {
+            "type": "boolean"
+          },
+          "problem": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "colour": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "green",
+                  "amber",
+                  "red"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "summary": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "arriving": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "title": {
+                    "type": "string"
+                  },
+                  "note": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "title",
+                  "note"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "departing": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "title": {
+                    "type": "string"
+                  },
+                  "note": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "title",
+                  "note"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "arrivalLine": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "departureLine": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "spokenText": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "audioBase64": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "audioMime": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "ok",
+          "problem",
+          "colour",
+          "summary",
+          "arriving",
+          "departing",
+          "arrivalLine",
+          "departureLine",
+          "spokenText",
+          "audioBase64",
+          "audioMime"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "deleteAccount",
       "method": "DELETE",
       "path": "/api/public/account",
@@ -137,18 +327,420 @@
         ],
         "additionalProperties": false
       }
+    },
+    {
+      "name": "getTripBoard",
+      "method": "GET",
+      "path": "/api/public/trip-board",
+      "file": "src/routes/api/public/trip-board.ts",
+      "summary": "The demo trips to pick from and the trip kept in the traveller's account.",
+      "public": false,
+      "input": null,
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "trips": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "from": {
+                  "type": "string"
+                },
+                "via": {
+                  "type": "string"
+                },
+                "to": {
+                  "type": "string"
+                },
+                "leaves": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "from",
+                "via",
+                "to",
+                "leaves"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "saved": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "tripId": {
+                    "type": "string"
+                  },
+                  "delayMinutes": {
+                    "type": "number"
+                  },
+                  "cancelled": {
+                    "type": "boolean"
+                  },
+                  "changeMinutes": {
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "tripId",
+                  "delayMinutes",
+                  "cancelled",
+                  "changeMinutes"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "trips",
+          "saved"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "speakTripAlert",
+      "method": "POST",
+      "path": "/api/public/trip-alert",
+      "file": "src/routes/api/public/trip-alert.ts",
+      "summary": "The demo trip's alert, as text and speech in the chosen language.",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "tripId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60
+          },
+          "delayMinutes": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 600
+          },
+          "cancelled": {
+            "type": "boolean"
+          },
+          "changeMinutes": {
+            "type": "integer",
+            "minimum": 5,
+            "maximum": 120
+          },
+          "language": {
+            "type": "string",
+            "enum": [
+              "en",
+              "hi",
+              "bn",
+              "te",
+              "mr",
+              "ta",
+              "ur",
+              "gu",
+              "kn",
+              "ml",
+              "or",
+              "pa",
+              "as",
+              "mai",
+              "sa",
+              "ne",
+              "kok",
+              "sd",
+              "doi",
+              "ks",
+              "mni",
+              "brx",
+              "sat"
+            ]
+          }
+        },
+        "required": [
+          "tripId",
+          "delayMinutes",
+          "cancelled",
+          "changeMinutes",
+          "language"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string"
+          },
+          "audioBase64": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "audioMime": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "text",
+          "audioBase64",
+          "audioMime"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "watchTrip",
+      "method": "POST",
+      "path": "/api/public/trip-watch",
+      "file": "src/routes/api/public/trip-watch.ts",
+      "summary": "Keep the chosen demo trip in the account and return its status, legs and ranked backups.",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "tripId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60
+          },
+          "delayMinutes": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 600
+          },
+          "cancelled": {
+            "type": "boolean"
+          },
+          "changeMinutes": {
+            "type": "integer",
+            "minimum": 5,
+            "maximum": 120
+          },
+          "language": {
+            "type": "string",
+            "enum": [
+              "en",
+              "hi",
+              "bn",
+              "te",
+              "mr",
+              "ta",
+              "ur",
+              "gu",
+              "kn",
+              "ml",
+              "or",
+              "pa",
+              "as",
+              "mai",
+              "sa",
+              "ne",
+              "kok",
+              "sd",
+              "doi",
+              "ks",
+              "mni",
+              "brx",
+              "sat"
+            ]
+          },
+          "save": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "tripId",
+          "delayMinutes",
+          "cancelled",
+          "changeMinutes",
+          "language"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "tripId": {
+            "type": "string"
+          },
+          "from": {
+            "type": "string"
+          },
+          "via": {
+            "type": "string"
+          },
+          "to": {
+            "type": "string"
+          },
+          "colour": {
+            "type": "string",
+            "enum": [
+              "green",
+              "amber",
+              "red"
+            ]
+          },
+          "summary": {
+            "type": "string"
+          },
+          "leg1": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "departs": {
+                "type": "string"
+              },
+              "bookedArrival": {
+                "type": "string"
+              },
+              "expectedArrival": {
+                "type": "string"
+              },
+              "cancelled": {
+                "type": "boolean"
+              },
+              "delayMinutes": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "name",
+              "departs",
+              "bookedArrival",
+              "expectedArrival",
+              "cancelled",
+              "delayMinutes"
+            ],
+            "additionalProperties": false
+          },
+          "leg2": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "departs": {
+                "type": "string"
+              },
+              "arrives": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "name",
+              "departs",
+              "arrives"
+            ],
+            "additionalProperties": false
+          },
+          "backups": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "mode": {
+                  "type": "string"
+                },
+                "from": {
+                  "type": "string"
+                },
+                "to": {
+                  "type": "string"
+                },
+                "departs": {
+                  "type": "string"
+                },
+                "arrives": {
+                  "type": "string"
+                },
+                "priceRupees": {
+                  "type": "number"
+                },
+                "keepsConnection": {
+                  "type": [
+                    "boolean",
+                    "null"
+                  ]
+                }
+              },
+              "required": [
+                "id",
+                "name",
+                "mode",
+                "from",
+                "to",
+                "departs",
+                "arrives",
+                "priceRupees",
+                "keepsConnection"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "saved": {
+            "type": "boolean"
+          },
+          "newAlert": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "tripId",
+          "from",
+          "via",
+          "to",
+          "colour",
+          "summary",
+          "leg1",
+          "leg2",
+          "backups",
+          "saved",
+          "newAlert"
+        ],
+        "additionalProperties": false
+      }
     }
   ],
   "sources": {
     "expo/lib/lovable-api-version.ts": "sha256:bbc28bb4d07a1e7199dd69f190bbfaac8cdd318c897aebaf1647153f5536ce16",
     "src/integrations/supabase/client.server.ts": "sha256:56ec7f9ac40ccdf96d8aba4f7fe33a586590ac63420b81e6cd5dc1e4777ee28e",
+    "src/lib/alerts.server.ts": "sha256:7c5b161d7330274f8fc6b6ec5d5321e0ebf86f421371a39a222e655e48adbc6a",
     "src/lib/api-auth.server.ts": "sha256:d021271dc0a50f3a082f494753c2dd8256bb6a0cfd2b501dc6c5830a55d4ea14",
     "src/lib/api-route.ts": "sha256:329612f84a59df70d8ffd91640bb35d99fb8adaab52d1a785ce5b2f804d4ad9c",
     "src/lib/api-schemas/assistant.ts": "sha256:492d153432716253b5f72e186157047f1667795c52a59ff25406714a9508ba81",
+    "src/lib/api-schemas/trips.ts": "sha256:a68eaac56451567bb040ae38e57ee80f38083d0feaf9686db1df1a6cfec8ea62",
     "src/lib/assistant.server.ts": "sha256:55a221dc8a131865f2702236c9a98b640f19baef164f1b59d8a25718dc24a883",
     "src/lib/supabase-auth-api.server.ts": "sha256:c86f204e028cd834405e3e73045f139f12f423650c89774eb2a4857ccac9904e",
+    "src/lib/trip-screens.server.ts": "sha256:8a692462004acff62ea822307db2412d66d409fd4d350b4d5dd0c12ff8ce44df",
+    "src/lib/trips.ts": "sha256:b0d9331cd2872cc83001da43277f8527d399a47d4039133731cba4f3c864c278",
     "src/routes/api/public/account.ts": "sha256:07ca963171d37ba956b869a833671bbe627a0633a70d194309b1fb4632809880",
     "src/routes/api/public/assistant.ts": "sha256:801a06f7f947784b7bdb68c6ea689abaa4d80b1f4fbdf9fb415b4fb03a097d55",
-    "src/routes/api/public/version.ts": "sha256:a0e9680baf0700f6716d068920d21c470034b70aa4461ab38f1d02f25bf5c49b"
+    "src/routes/api/public/live-check.ts": "sha256:81bb9fa2e7ee8b964b11a0b61d359ae436c1f2167d9a3f64dd14313543f45184",
+    "src/routes/api/public/trip-alert.ts": "sha256:c9db191b810252e2424f9e5a3b250041b8fd000612d33189017f8dd38de9a580",
+    "src/routes/api/public/trip-board.ts": "sha256:ad9cf5c43f8644c519046e54ad64630a83a42ad4d9f818df55ead7915a47be0b",
+    "src/routes/api/public/trip-watch.ts": "sha256:3baaadb003f5a3e75f20437bfa7d09d07097cad8a67f0da0058826373f6d01b8",
+    "src/routes/api/public/version.ts": "sha256:9e6b533b0f177cd0b45672d980691207ab4373b074d49f6cd377fa90dff88f9f"
   }
 }

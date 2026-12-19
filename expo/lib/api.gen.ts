@@ -82,10 +82,194 @@ export function askAssistant(input: AskAssistantInput): Promise<AskAssistantOutp
   return api.post<AskAssistantOutput>(`/api/public/assistant`, input);
 }
 
+export interface CheckLiveTrainsInput {
+  arrivingTrain: string;
+  departingTrain: string;
+  station: string;
+  changeMinutes: number;
+  language:
+    | "en"
+    | "hi"
+    | "bn"
+    | "te"
+    | "mr"
+    | "ta"
+    | "ur"
+    | "gu"
+    | "kn"
+    | "ml"
+    | "or"
+    | "pa"
+    | "as"
+    | "mai"
+    | "sa"
+    | "ne"
+    | "kok"
+    | "sd"
+    | "doi"
+    | "ks"
+    | "mni"
+    | "brx"
+    | "sat";
+}
+export interface CheckLiveTrainsOutput {
+  ok: boolean;
+  problem: string | null;
+  colour: ("green" | "amber" | "red" | "__unknown__") | null;
+  summary: string | null;
+  arriving: {
+    title: string;
+    note: string;
+  } | null;
+  departing: {
+    title: string;
+    note: string;
+  } | null;
+  arrivalLine: string | null;
+  departureLine: string | null;
+  spokenText: string | null;
+  audioBase64: string | null;
+  audioMime: string;
+}
+/** Check from live RailCore data whether a change between two real trains works, and read the result aloud. */
+export function checkLiveTrains(input: CheckLiveTrainsInput): Promise<CheckLiveTrainsOutput> {
+  return api.post<CheckLiveTrainsOutput>(`/api/public/live-check`, input).then((data) => _knownEnums(data, {"props":{"colour":{"anyOf":{"string":{"enum":["green","amber","red"]}}}}}) as CheckLiveTrainsOutput);
+}
+
 export interface DeleteAccountOutput {
   deleted: true | "__unknown__";
 }
 /** Delete the signed-in traveller's own account for good. */
 export function deleteAccount(): Promise<DeleteAccountOutput> {
   return api.delete<DeleteAccountOutput>(`/api/public/account`).then((data) => _knownEnums(data, {"props":{"deleted":{"enum":[true]}}}) as DeleteAccountOutput);
+}
+
+export interface GetTripBoardOutput {
+  trips: {
+    id: string;
+    from: string;
+    via: string;
+    to: string;
+    leaves: string;
+  }[];
+  saved: {
+    tripId: string;
+    delayMinutes: number;
+    cancelled: boolean;
+    changeMinutes: number;
+  } | null;
+}
+/** The demo trips to pick from and the trip kept in the traveller's account. */
+export function getTripBoard(): Promise<GetTripBoardOutput> {
+  return api.get<GetTripBoardOutput>(`/api/public/trip-board`);
+}
+
+export interface SpeakTripAlertInput {
+  tripId: string;
+  delayMinutes: number;
+  cancelled: boolean;
+  changeMinutes: number;
+  language:
+    | "en"
+    | "hi"
+    | "bn"
+    | "te"
+    | "mr"
+    | "ta"
+    | "ur"
+    | "gu"
+    | "kn"
+    | "ml"
+    | "or"
+    | "pa"
+    | "as"
+    | "mai"
+    | "sa"
+    | "ne"
+    | "kok"
+    | "sd"
+    | "doi"
+    | "ks"
+    | "mni"
+    | "brx"
+    | "sat";
+}
+export interface SpeakTripAlertOutput {
+  text: string;
+  audioBase64: string | null;
+  audioMime: string;
+}
+/** The demo trip's alert, as text and speech in the chosen language. */
+export function speakTripAlert(input: SpeakTripAlertInput): Promise<SpeakTripAlertOutput> {
+  return api.post<SpeakTripAlertOutput>(`/api/public/trip-alert`, input);
+}
+
+export interface WatchTripInput {
+  tripId: string;
+  delayMinutes: number;
+  cancelled: boolean;
+  changeMinutes: number;
+  language:
+    | "en"
+    | "hi"
+    | "bn"
+    | "te"
+    | "mr"
+    | "ta"
+    | "ur"
+    | "gu"
+    | "kn"
+    | "ml"
+    | "or"
+    | "pa"
+    | "as"
+    | "mai"
+    | "sa"
+    | "ne"
+    | "kok"
+    | "sd"
+    | "doi"
+    | "ks"
+    | "mni"
+    | "brx"
+    | "sat";
+  save?: boolean;
+}
+export interface WatchTripOutput {
+  tripId: string;
+  from: string;
+  via: string;
+  to: string;
+  colour: "green" | "amber" | "red" | "__unknown__";
+  summary: string;
+  leg1: {
+    name: string;
+    departs: string;
+    bookedArrival: string;
+    expectedArrival: string;
+    cancelled: boolean;
+    delayMinutes: number;
+  };
+  leg2: {
+    name: string;
+    departs: string;
+    arrives: string;
+  };
+  backups: {
+    id: string;
+    name: string;
+    mode: string;
+    from: string;
+    to: string;
+    departs: string;
+    arrives: string;
+    priceRupees: number;
+    keepsConnection: boolean | null;
+  }[];
+  saved: boolean;
+  newAlert: boolean;
+}
+/** Keep the chosen demo trip in the account and return its status, legs and ranked backups. */
+export function watchTrip(input: WatchTripInput): Promise<WatchTripOutput> {
+  return api.post<WatchTripOutput>(`/api/public/trip-watch`, input).then((data) => _knownEnums(data, {"props":{"colour":{"enum":["green","amber","red"]}}}) as WatchTripOutput);
 }
