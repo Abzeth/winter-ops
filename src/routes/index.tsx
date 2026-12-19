@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { Bus, Car, CircleX, Clock, RotateCcw, TrainFront, Volume2 } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { z } from "zod";
 
 import { Button } from "@/components/ui/button";
@@ -16,6 +16,7 @@ import {
 } from "@/components/ui/select";
 import { supabase } from "@/integrations/supabase/client";
 import { speakAlert } from "@/lib/alerts.functions";
+import { getMyTrip, saveMyTrip } from "@/lib/trip-store.functions";
 import type { LanguageCode } from "@/lib/api-schemas/assistant";
 import {
   DEMO_TRIPS,
@@ -110,6 +111,59 @@ function TripBoard() {
   });
   const email = session.data ?? null;
 
+  // Signed-in travellers get their trip kept in their account and brought back on the next visit.
+  const loadTrip = useServerFn(getMyTrip);
+  const saved = useQuery({
+    queryKey: ["my-trip", email],
+    queryFn: () => loadTrip(),
+    enabled: Boolean(email),
+    staleTime: Infinity,
+  });
+  const restored = useRef(false);
+  useEffect(() => {
+    if (restored.current || !saved.data || search.trip !== "") return;
+    restored.current = true;
+    void navigate({
+      to: ".",
+      replace: true,
+      search: {
+        trip: saved.data.tripId,
+        delay: saved.data.delayMinutes,
+        cancelled: saved.data.cancelled,
+        change: saved.data.changeMinutes,
+        lang: saved.data.language,
+      },
+    });
+  }, [saved.data, search.trip, navigate]);
+
+  const saveTrip = useServerFn(saveMyTrip);
+  const save = useMutation({ mutationFn: (data: {
+      tripId: string;
+      delayMinutes: number;
+      cancelled: boolean;
+      changeMinutes: number;
+      language: LanguageCode;
+    }) => saveTrip({ data }) });
+  const { mutate: saveNow } = save;
+  const lastSaved = useRef("");
+  const tripId = trip?.id;
+  const signature = `${email}|${tripId}|${delayMinutes}|${search.cancelled}|${changeMinutes}|${language}`;
+  useEffect(() => {
+    // Wait for the saved trip to load, so opening the page never overwrites it.
+    if (!email || !tripId || !saved.isFetched || lastSaved.current === signature) return;
+    lastSaved.current = signature;
+    saveNow({ tripId, delayMinutes, cancelled: search.cancelled, changeMinutes, language });
+  }, [email, tripId, saved.isFetched, signature, delayMinutes, search.cancelled, changeMinutes, language, saveNow]);
+  const saveNote = !email
+    ? "Sign in to keep this trip in your account."
+    : save.isError
+      ? "This trip couldn't be saved to your account just now."
+      : save.isPending
+        ? "Saving…"
+        : save.isSuccess
+          ? saveNoteFor(save.data.newAlert, Boolean(trip) && tripStatus(trip as DemoTrip, sim, changeMinutes).verdict !== "safe")
+          : "";
+
   function update(patch: Partial<z.infer<typeof Search>>) {
     void navigate({ to: ".", search: (prev) => ({ ...prev, ...patch }), replace: true });
   }
@@ -119,6 +173,8 @@ function TripBoard() {
     await supabase.auth.signOut();
     // The page stays open after sign-out, so update the session in place rather than clearing the cache.
     queryClient.setQueryData(["session"], null);
+    queryClient.removeQueries({ queryKey: ["my-trip"] });
+    lastSaved.current = "";
   }
 
   return (
@@ -273,6 +329,7 @@ function TripBoard() {
             changeMinutes={changeMinutes}
             language={language}
             signedIn={Boolean(email)}
+            saveNote={saveNote}
           />
         ) : (
           <section className="border-border text-muted-foreground flex min-h-64 items-center justify-center rounded-2xl border border-dashed p-8 text-center">
@@ -282,6 +339,14 @@ function TripBoard() {
       </div>
     </div>
   );
+}
+
+// newAlert is only true the first time a risky state is saved.
+function saveNoteFor(newAlert: boolean, risky: boolean) {
+  if (newAlert) return "Saved to your account. New alert for this change.";
+  return risky
+    ? "Saved to your account. You were already alerted about this, so it isn't repeated."
+    : "Saved to your account.";
 }
 
 function headline(trip: DemoTrip, gap: number | null, verdict: string, changeMinutes: number) {
@@ -308,8 +373,9 @@ function ActiveTrip(props: {
   changeMinutes: number;
   language: LanguageCode;
   signedIn: boolean;
+  saveNote: string;
 }) {
-  const { trip, sim, changeMinutes, language, signedIn } = props;
+  const { trip, sim, changeMinutes, language, signedIn, saveNote } = props;
   const status = tripStatus(trip, sim, changeMinutes);
   const backups = rankBackups(trip, sim, changeMinutes);
   const look = STATUS[status.colour];
@@ -375,6 +441,12 @@ function ActiveTrip(props: {
         <p className="mt-4 text-lg font-medium" role="status">
           {headline(trip, status.gapMinutes, status.verdict, changeMinutes)}
         </p>
+
+        {saveNote ? (
+          <p className="text-muted-foreground mt-1 text-sm" data-testid="save-note">
+            {saveNote}
+          </p>
+        ) : null}
 
         <ol className="mt-5 space-y-3">
           <li className="border-border rounded-xl border p-4">

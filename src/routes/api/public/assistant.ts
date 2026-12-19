@@ -11,7 +11,7 @@ export const Route = createFileRoute("/api/public/assistant")({
         summary: "Hear the traveller (recording or typed text) and answer in their language, as text and speech.",
         input: AskAssistantInput,
         output: AskAssistantOutput,
-        handler: async ({ input }) => {
+        handler: async ({ input, userId }) => {
           const { base64ToBytes, bytesToBase64, listen, speak, think } = await import("@/lib/assistant.server");
 
           let heard = input.text ?? "";
@@ -27,7 +27,7 @@ export const Route = createFileRoute("/api/public/assistant")({
             if (!heard) throw apiError(422, "Nothing was heard");
           }
 
-          const reply = await think(input.language, input.history, heard);
+          const reply = await think(input.language, input.history, heard, userId);
           if (!reply) throw new Error("assistant returned an empty reply");
 
           const speech = await speak(reply, input.language);

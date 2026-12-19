@@ -33,6 +33,7 @@ use the editor.
 
 - Two products share one backend: the Expo phone app in `expo/` (voice assistant) and the web pages in `src/routes/` (trip screens). Why: the user chose a native app first, then a browser page for the trip screens.
 - Trip status, backup ranking and alert wording live in `src/lib/trips.ts` on top of `src/lib/connection.ts`; demo trips there are always labelled as demo data in the UI. Why: one tested rule for every screen, and invented times must never look real.
+- AWS is reached only server-side through the `aws` connector gateway (`src/lib/aws.server.ts`); each user's saved trip, preferences and last alerted state are one DynamoDB item in `raahi-trips` (`src/lib/trip-store.server.ts`). New AWS resources need the user's go-ahead first. Why: the user chose AWS on a free-tier budget.
 - The phone reaches the backend only through zod-declared operations under `src/routes/api/public/` and the generated `expo/lib/api.gen.ts`. Why: installed builds depend on that contract.
 - Accounts are Lovable Cloud email accounts; every assistant operation requires sign-in. Why: AI calls bill the workspace and must not be callable anonymously.
 - Speech pipeline lives in `src/lib/assistant.server.ts` (listen, think, speak) on the Lovable AI Gateway; languages are listed in `src/lib/api-schemas/assistant.ts` and mirrored in `expo/lib/languages.ts`. Why: one place per side to add or change a language.
