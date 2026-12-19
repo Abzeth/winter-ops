@@ -7,11 +7,7 @@
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "dark",
     "scheme": "paa8163dddca3470da52a69d067a880af",
-    "platforms": [
-      "ios",
-      "android",
-      "web"
-    ],
+    "platforms": ["ios", "android", "web"],
     "ios": {
       "supportsTablet": false,
       "requireFullScreen": true,
@@ -39,7 +35,10 @@
       ]
     ],
     "android": {
-      "package": "app.screenshotperfect.tzdgs6"
+      "package": "app.screenshotperfect.tzdgs6",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/icon.png"
+      }
     }
   }
 }
