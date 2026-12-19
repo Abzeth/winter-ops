@@ -189,6 +189,7 @@ export function Talk({
   }
 
   function askText(text: string) {
+    if (phase === "listening" || phase === "thinking") return;
     quiet();
     setNotice(null);
     say({ text: text.slice(0, 500) });
@@ -230,6 +231,7 @@ export function Talk({
                       <button
                         type="button"
                         onClick={() => askText(line)}
+                        disabled={phase === "listening" || phase === "thinking"}
                         className="hover:text-primary w-full py-3.5 text-left text-lg transition-colors"
                       >
                         {line}

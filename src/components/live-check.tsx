@@ -2,37 +2,32 @@ import { useMutation } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { Radio } from "lucide-react";
-import { useRef, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import type { LanguageCode } from "@/lib/api-schemas/assistant";
-import { checkLiveConnection, speakLiveResult } from "@/lib/live-check.functions";
-import { liveVerdictSentence } from "@/lib/live-text";
-import type { LiveConnectionResult, LiveTrainLine } from "@/lib/railcore.server";
+import type { z } from "zod/v4";
+
+import type { CheckLiveTrainsInput, CheckLiveTrainsOutput } from "@/lib/api-schemas/trips";
+import { checkLiveConnection } from "@/lib/live-check.functions";
 import { cn } from "@/lib/utils";
 
 const LOOKS = {
-  safe: {
+  green: {
     label: "Green",
     pill: "border-safe/50 bg-safe/10 text-safe",
     dot: "bg-safe",
     edge: "border-safe/60",
   },
-  at_risk: {
+  amber: {
     label: "Amber",
     pill: "border-risk/50 bg-risk/10 text-risk",
     dot: "bg-risk",
     edge: "border-risk/60",
   },
-  broken: {
-    label: "Red",
-    pill: "border-broken/50 bg-broken/10 text-broken",
-    dot: "bg-broken",
-    edge: "border-broken/60",
-  },
-  cancelled: {
+  red: {
     label: "Red",
     pill: "border-broken/50 bg-broken/10 text-broken",
     dot: "bg-broken",
@@ -40,22 +35,19 @@ const LOOKS = {
   },
 } as const;
 
-function TrainLine({ title, train }: { title: string; train: LiveTrainLine | undefined }) {
+function TrainLine({
+  title,
+  train,
+}: {
+  title: string;
+  train: z.input<typeof CheckLiveTrainsOutput>["arriving"];
+}) {
   if (!train) return null;
   return (
     <div className="min-w-0">
       <dt className="text-muted-foreground text-sm">{title}</dt>
-      <dd className="truncate font-medium">
-        {train.number} {train.name}
-      </dd>
-      <dd className="text-muted-foreground text-sm">
-        {train.lateByMinutes === undefined
-          ? (train.statusText ?? "No delay reported")
-          : train.lateByMinutes > 0
-            ? `${train.lateByMinutes} min late`
-            : "On time"}
-        {train.lastReported ? ` · reported ${train.lastReported}` : ""}
-      </dd>
+      <dd className="truncate font-medium">{train.title}</dd>
+      <dd className="text-muted-foreground text-sm">{train.note}</dd>
     </div>
   );
 }
@@ -73,43 +65,20 @@ export function LiveCheck({
   const [departing, setDeparting] = useState("");
   const [station, setStation] = useState("");
   const check = useServerFn(checkLiveConnection);
-  const speakNowRef = useRef<(r: LiveConnectionResult) => void>(() => {});
   const run = useMutation({
-    mutationFn: (input: {
-      arrivingTrain: string;
-      departingTrain: string;
-      station: string;
-      changeMinutes: number;
-    }) => check({ data: input }),
-    onSuccess: (data) => {
-      if (data.ok) speakNowRef.current(data);
-    },
+    mutationFn: (input: z.input<typeof CheckLiveTrainsInput>) => check({ data: input }),
   });
-  // The result is read aloud as soon as it arrives, in the chosen language.
-  const say = useServerFn(speakLiveResult);
-  const voice = useMutation({
-    mutationFn: (input: { result: LiveConnectionResult; language: LanguageCode }) =>
-      say({
-        data: {
-          language: input.language,
-          result: { ...input.result, verdict: input.result.verdict ?? "cancelled" },
-        },
-      }),
-  });
-  const { mutate: speakNow, reset: resetVoice } = voice;
-  speakNowRef.current = (r) => speakNow({ result: r, language });
   const result = run.data;
-  const clip = voice.data;
-  const look = result?.ok && result.verdict ? LOOKS[result.verdict] : null;
+  const look = result?.ok && result.colour ? LOOKS[result.colour] : null;
 
   function submit(event: FormEvent) {
     event.preventDefault();
-    resetVoice();
     run.mutate({
       arrivingTrain: arriving.trim(),
       departingTrain: departing.trim(),
       station: station.trim(),
       changeMinutes,
+      language,
     });
   }
 
@@ -186,7 +155,7 @@ export function LiveCheck({
           </div>
           <div className="sm:col-span-3">
             <Button type="submit" disabled={run.isPending}>
-              {run.isPending ? "Checking…" : "Check live"}
+              {run.isPending ? "Checking and making the voice…" : "Check live"}
             </Button>
           </div>
         </form>
@@ -214,65 +183,45 @@ export function LiveCheck({
       {result?.ok ? (
         <div className="mt-5">
           <p className="text-lg font-medium" role="status">
-            {liveVerdictSentence(result)}
+            {result.summary}
           </p>
-          {result.laterRun ? (
-            <p className="text-muted-foreground mt-1 text-sm">
-              Today's run of the second train leaves before you arrive, so this is the next day's
-              run.
-            </p>
-          ) : null}
           <div className="mt-4" data-testid="live-voice">
-            {voice.isPending ? (
-              <p className="text-muted-foreground text-sm">Making the voice…</p>
-            ) : voice.isError ? (
-              <p role="alert" className="text-risk text-sm">
-                The result couldn't be read aloud just now. Press Check live to try again.
-              </p>
-            ) : clip?.audioBase64 ? (
+            {result.audioBase64 ? (
               <>
                 {language !== "en" ? (
                   <p className="text-muted-foreground mb-2" lang={language}>
-                    {clip.text}
+                    {result.spokenText}
                   </p>
                 ) : null}
                 <audio
                   controls
                   autoPlay
-                  src={`data:${clip.audioMime};base64,${clip.audioBase64}`}
+                  src={`data:${result.audioMime};base64,${result.audioBase64}`}
                   className="w-full"
                 >
                   <track kind="captions" />
                 </audio>
               </>
-            ) : clip ? (
+            ) : (
               <p className="text-muted-foreground text-sm">
-                A voice couldn't be made for this language, so the result is shown as text:{" "}
-                <span lang={language}>{clip.text}</span>
+                The result couldn't be read aloud just now. Press Check live to try again.
+                {result.spokenText ? <span lang={language}> {result.spokenText}</span> : null}
               </p>
-            ) : null}
+            )}
           </div>
           <dl className="mt-4 grid gap-4 sm:grid-cols-2">
             <TrainLine title="Arriving train" train={result.arriving} />
             <TrainLine title="Onward train" train={result.departing} />
-            {result.expectedArrival ? (
+            {result.arrivalLine ? (
               <div>
-                <dt className="text-muted-foreground text-sm">
-                  Expected at {result.station ?? "the station"}
-                </dt>
-                <dd className="font-medium">
-                  {result.expectedArrival}
-                  {result.arrivalPlatform ? ` · platform ${result.arrivalPlatform}` : ""}
-                </dd>
+                <dt className="text-muted-foreground text-sm">Expected arrival</dt>
+                <dd className="font-medium">{result.arrivalLine}</dd>
               </div>
             ) : null}
-            {result.expectedDeparture ? (
+            {result.departureLine ? (
               <div>
-                <dt className="text-muted-foreground text-sm">Onward train leaves</dt>
-                <dd className="font-medium">
-                  {result.expectedDeparture}
-                  {result.departurePlatform ? ` · platform ${result.departurePlatform}` : ""}
-                </dd>
+                <dt className="text-muted-foreground text-sm">Onward departure</dt>
+                <dd className="font-medium">{result.departureLine}</dd>
               </div>
             ) : null}
           </dl>
