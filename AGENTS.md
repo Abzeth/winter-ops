@@ -31,7 +31,8 @@ use the editor.
 
 ## Project rules
 
-- The product is the Expo phone app in `expo/`; the root TanStack Start web app is only its backend. Why: the user chose a native app, and Flutter cannot be built here.
+- Two products share one backend: the Expo phone app in `expo/` (voice assistant) and the web pages in `src/routes/` (trip screens). Why: the user chose a native app first, then a browser page for the trip screens.
+- Trip status, backup ranking and alert wording live in `src/lib/trips.ts` on top of `src/lib/connection.ts`; demo trips there are always labelled as demo data in the UI. Why: one tested rule for every screen, and invented times must never look real.
 - The phone reaches the backend only through zod-declared operations under `src/routes/api/public/` and the generated `expo/lib/api.gen.ts`. Why: installed builds depend on that contract.
 - Accounts are Lovable Cloud email accounts; every assistant operation requires sign-in. Why: AI calls bill the workspace and must not be callable anonymously.
 - Speech pipeline lives in `src/lib/assistant.server.ts` (listen, think, speak) on the Lovable AI Gateway; languages are listed in `src/lib/api-schemas/assistant.ts` and mirrored in `expo/lib/languages.ts`. Why: one place per side to add or change a language.

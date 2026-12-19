@@ -10,6 +10,7 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AuthRouteImport } from './routes/auth'
 import { Route as ApiPublicAccountRouteImport } from './routes/api/public/account'
 import { Route as ApiPublicAssistantRouteImport } from './routes/api/public/assistant'
 import { Route as ApiPublicVersionRouteImport } from './routes/api/public/version'
@@ -17,6 +18,11 @@ import { Route as ApiPublicVersionRouteImport } from './routes/api/public/versio
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthRoute = AuthRouteImport.update({
+  id: '/auth',
+  path: '/auth',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiPublicAccountRoute = ApiPublicAccountRouteImport.update({
@@ -37,12 +43,14 @@ const ApiPublicVersionRoute = ApiPublicVersionRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/auth': typeof AuthRoute
   '/api/public/account': typeof ApiPublicAccountRoute
   '/api/public/assistant': typeof ApiPublicAssistantRoute
   '/api/public/version': typeof ApiPublicVersionRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/auth': typeof AuthRoute
   '/api/public/account': typeof ApiPublicAccountRoute
   '/api/public/assistant': typeof ApiPublicAssistantRoute
   '/api/public/version': typeof ApiPublicVersionRoute
@@ -50,6 +58,7 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/auth': typeof AuthRoute
   '/api/public/account': typeof ApiPublicAccountRoute
   '/api/public/assistant': typeof ApiPublicAssistantRoute
   '/api/public/version': typeof ApiPublicVersionRoute
@@ -58,18 +67,21 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/auth'
     | '/api/public/account'
     | '/api/public/assistant'
     | '/api/public/version'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/auth'
     | '/api/public/account'
     | '/api/public/assistant'
     | '/api/public/version'
   id:
     | '__root__'
     | '/'
+    | '/auth'
     | '/api/public/account'
     | '/api/public/assistant'
     | '/api/public/version'
@@ -77,6 +89,7 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AuthRoute: typeof AuthRoute
   ApiPublicAccountRoute: typeof ApiPublicAccountRoute
   ApiPublicAssistantRoute: typeof ApiPublicAssistantRoute
   ApiPublicVersionRoute: typeof ApiPublicVersionRoute
@@ -89,6 +102,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth': {
+      id: '/auth'
+      path: '/auth'
+      fullPath: '/auth'
+      preLoaderRoute: typeof AuthRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/public/account': {
@@ -117,6 +137,7 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AuthRoute: AuthRoute,
   ApiPublicAccountRoute: ApiPublicAccountRoute,
   ApiPublicAssistantRoute: ApiPublicAssistantRoute,
   ApiPublicVersionRoute: ApiPublicVersionRoute,
