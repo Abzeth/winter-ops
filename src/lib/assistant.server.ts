@@ -1,6 +1,7 @@
 import { generateSpeech, streamResponse, transcribeAudio } from "@lovable.dev/ai-gateway";
 
 import type { LanguageCode } from "./api-schemas/assistant";
+import { RAIL_TOOLS, runRailLookup } from "./railcore.server";
 
 interface Language {
   name: string;
@@ -60,7 +61,11 @@ function extensionFor(mime: string): string {
   return "m4a";
 }
 
-export async function listen(audio: Uint8Array<ArrayBuffer>, mime: string, language: LanguageCode): Promise<string> {
+export async function listen(
+  audio: Uint8Array<ArrayBuffer>,
+  mime: string,
+  language: LanguageCode,
+): Promise<string> {
   const file = new File([audio], `speech.${extensionFor(mime)}`, { type: mime });
   const hint = LANGUAGES[language].hint;
   const result = await transcribeAudio({
@@ -71,17 +76,55 @@ export async function listen(audio: Uint8Array<ArrayBuffer>, mime: string, langu
   return (typeof result === "string" ? result : result.text).trim();
 }
 
+function nowInIndia(): string {
+  return new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Asia/Kolkata",
+    weekday: "long",
+    year: "numeric",
+    month: "long",
+    day: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+  }).format(new Date());
+}
+
 function instructions(language: LanguageCode): string {
   return [
     "You are a spoken travel companion for people in India whose journey has connections: one train or bus, then another.",
-    `Reply only in ${LANGUAGES[language].name}, in its own script, however the traveller wrote or spoke.`,
+    `Reply only in ${LANGUAGES[language].name}, in its own script, however the traveller wrote or spoke. Say station and train names in that script too.`,
     "Your reply is read aloud. Use two or three short sentences, plain words, no lists, no symbols, no markdown. Say times the way people say them.",
-    "What you can do now: listen to the journey the traveller describes, work out whether a connection can still be caught, and talk through what to do next.",
-    "Working out a connection: the gap is the next departure time minus the new arrival time of the earlier leg. If the earlier leg is cancelled, the connection is cancelled. If the gap is below zero, the connection is broken. If the gap is smaller than the time the traveller needs to change (ask them; assume 20 minutes if they do not say, and tell them you assumed it), the connection is at risk. Otherwise it is safe. Say the gap in minutes.",
-    "If a time you need is missing, ask one short question for it.",
-    "What you cannot do yet, and must say plainly when it comes up: you have no live train or bus timings, delays or fares; you cannot save a journey or keep watching it in the background; you cannot send alerts or book tickets. Never invent a train, bus, departure time, platform, delay or price. If asked for another route, say you cannot look up real services yet and suggest they check the official enquiry, then offer to work out the new connection once they tell you its times.",
+    `It is now ${nowInIndia()} in India. All train times are Indian time.`,
+    "What you can do now: look up live Indian Railways trains (where a train is, how late it is, its expected time and platform at a station), find trains between two stations, work out whether a connection can still be caught, and talk through what to do next.",
+    "Use the lookups for anything about a real train; never answer such a question from memory. Translate station and train names to English letters for the lookups. If the traveller names a train without its number, find the number first; if several trains match, ask which one.",
+    "For a change between two trains with known numbers, use check_connection and report its verdict and gap. If the traveller only tells you times, work it out yourself: the gap is the next departure minus the new arrival of the earlier leg. A cancelled leg means the connection is cancelled. A gap below zero is broken. A gap smaller than the time the traveller needs to change (assume 20 minutes if they do not say, and tell them you assumed it) is at risk. Otherwise it is safe. Say the gap in minutes.",
+    "When you give a live time or delay, say it is the expected time, and mention when the train last reported if that was more than 30 minutes ago. Times from trains_between are booked times, not live; say so. If a lookup reports a problem, say plainly that you could not get live information right now, and do not guess.",
+    "If something you need is missing, ask one short question for it.",
+    "What you cannot do, and must say plainly when it comes up: you have no bus timings, no fares or seat availability; you cannot save a journey or keep watching it in the background; you cannot send alerts or book tickets. Never invent a train, bus, departure time, platform, delay or price: state only what a lookup returned or the traveller told you.",
     "Do not discuss anything unrelated to travel; steer back kindly in one sentence.",
   ].join("\n");
+}
+
+// A spoken answer has to come quickly and every lookup round counts against the RailCore plan.
+const MAX_LOOKUP_ROUNDS = 3;
+
+type Stream = Awaited<ReturnType<typeof streamResponse>>;
+type Input = Extract<NonNullable<Parameters<typeof streamResponse>[0]["input"]>, unknown[]>;
+
+async function readStream(stream: Stream) {
+  let reply = "";
+  const calls: { call_id: string; name: string; arguments: string }[] = [];
+  for await (const event of stream) {
+    if (event.type === "response.output_text.delta") reply += event.delta;
+    if (event.type === "response.output_item.done" && event.item.type === "function_call") {
+      calls.push({
+        call_id: event.item.call_id,
+        name: event.item.name,
+        arguments: event.item.arguments,
+      });
+    }
+  }
+  return { reply: reply.trim(), calls };
 }
 
 export async function think(
@@ -89,21 +132,42 @@ export async function think(
   history: { role: "user" | "assistant"; text: string }[],
   said: string,
 ): Promise<string> {
-  const stream = await streamResponse({
-    model: "openai/gpt-6-astra",
-    instructions: instructions(language),
-    // A spoken reply has to come quickly; the sums here are small.
-    reasoning: { effort: "low" },
-    input: [
-      ...history.map((turn) => ({ role: turn.role, content: turn.text })),
-      { role: "user" as const, content: said },
-    ],
-  });
-  let reply = "";
-  for await (const event of stream) {
-    if (event.type === "response.output_text.delta") reply += event.delta;
+  const input: Input = [
+    ...history.map((turn) => ({ role: turn.role, content: turn.text })),
+    { role: "user" as const, content: said },
+  ];
+  for (let round = 0; ; round++) {
+    const lookupsAllowed = round < MAX_LOOKUP_ROUNDS;
+    const stream = await streamResponse({
+      model: "openai/gpt-6-astra",
+      instructions: instructions(language),
+      // A spoken reply has to come quickly; the sums here are small.
+      reasoning: { effort: "low" },
+      input,
+      tools: RAIL_TOOLS,
+      // The last round must answer in words from what it already has.
+      tool_choice: lookupsAllowed ? "auto" : "none",
+    });
+    const { reply, calls } = await readStream(stream);
+    if (calls.length === 0 || !lookupsAllowed) return reply;
+
+    const outputs = await Promise.all(
+      calls.map((call) => runRailLookup(call.name, call.arguments)),
+    );
+    calls.forEach((call, i) => {
+      input.push({
+        type: "function_call",
+        call_id: call.call_id,
+        name: call.name,
+        arguments: call.arguments,
+      });
+      input.push({
+        type: "function_call_output",
+        call_id: call.call_id,
+        output: outputs[i] ?? "{}",
+      });
+    });
   }
-  return reply.trim();
 }
 
 async function speakOnce(text: string, languageCode: string | null): Promise<Uint8Array> {

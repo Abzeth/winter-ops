@@ -55,8 +55,8 @@ interface Turn {
 const MAX_LISTEN_MS = 25_000;
 
 const STARTERS = [
-  "I'm going from Chennai to Madurai with two trains.",
-  "My first train is 25 minutes late. Will I make the next one?",
+  "Where is train 12637 right now?",
+  "Which trains go from Chennai to Madurai tomorrow?",
   "What can you help me with?",
 ];
 
@@ -259,7 +259,7 @@ export default function AssistantScreen() {
         Tell me your journey and where you change. I'll answer aloud in {language.english}.
       </Text>
       <Text className="pt-item text-[13px] leading-[18px] text-muted-foreground">
-        I work from the times you tell me. I don't have live train or bus timings yet.
+        I check live Indian Railways trains. I don't have bus timings or fares yet.
       </Text>
     </View>
   );

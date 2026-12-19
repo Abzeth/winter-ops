@@ -2,6 +2,7 @@
 
 - [x] Voice assistant in English + 22 Indian languages (speak or type, spoken reply)
 - [x] Sign-in with email, account deletion
+- [x] Live train status, trains between stations and live connection check (RailCore)
 - [ ] Save journeys and their legs by voice (database tables)
 - [ ] Connection risk engine with tests (safe / at risk / broken / cancelled) driven by saved journeys
 - [ ] Delay simulator, clearly labelled as simulated
