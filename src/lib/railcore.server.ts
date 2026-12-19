@@ -433,3 +433,92 @@ export async function runRailLookup(name: string, rawArguments: string): Promise
     return JSON.stringify({ problem });
   }
 }
+
+export interface LiveConnectionResult {
+  ok: boolean;
+  // Set when ok is false: a plain sentence for the traveller.
+  problem?: string;
+  verdict?: "safe" | "at_risk" | "broken" | "cancelled";
+  gapMinutes?: number | null;
+  changeMinutes?: number;
+  station?: string;
+  expectedArrival?: string;
+  arrivalPlatform?: string;
+  expectedDeparture?: string;
+  departurePlatform?: string;
+  laterRun?: boolean;
+  arriving?: LiveTrainLine;
+  departing?: LiveTrainLine;
+}
+
+export interface LiveTrainLine {
+  number: string;
+  name?: string;
+  runDate?: string;
+  statusText?: string;
+  lateByMinutes?: number;
+  lastReported?: string;
+}
+
+// The same live check the voice assistant uses, shaped for the web page.
+export async function liveConnection(input: {
+  arrivingTrain: string;
+  departingTrain: string;
+  station: string;
+  changeMinutes: number;
+}): Promise<LiveConnectionResult> {
+  const raw = JSON.parse(
+    await runRailLookup(
+      "check_connection",
+      JSON.stringify({
+        arriving_train: input.arrivingTrain,
+        departing_train: input.departingTrain,
+        station: input.station,
+        change_minutes: input.changeMinutes,
+      }),
+    ),
+  ) as Record<string, unknown>;
+  const line = (value: unknown): LiveTrainLine | undefined => {
+    if (!value || typeof value !== "object") return undefined;
+    const t = value as Record<string, unknown>;
+    const out: LiveTrainLine = { number: text(t["train_number"]) };
+    const name = optionalText(t["train_name"]);
+    const runDate = optionalText(t["run_date"]);
+    const statusText = optionalText(t["status_text"]);
+    const lastReported = optionalText(t["last_reported"]);
+    if (name) out.name = name;
+    if (runDate) out.runDate = runDate;
+    if (statusText) out.statusText = statusText;
+    if (lastReported) out.lastReported = lastReported;
+    if (typeof t["late_by_minutes"] === "number") out.lateByMinutes = t["late_by_minutes"];
+    return out;
+  };
+  const result: LiveConnectionResult = { ok: typeof raw["verdict"] === "string" };
+  const arriving = line(raw["arriving"]);
+  const departing = line(raw["departing"]);
+  if (arriving) result.arriving = arriving;
+  if (departing) result.departing = departing;
+  if (!result.ok) {
+    result.problem =
+      optionalText(raw["problem"]) ?? "the live train service could not be reached just now";
+    return result;
+  }
+  result.verdict = raw["verdict"] as NonNullable<LiveConnectionResult["verdict"]>;
+  result.gapMinutes = typeof raw["gap_minutes"] === "number" ? raw["gap_minutes"] : null;
+  result.changeMinutes = input.changeMinutes;
+  result.laterRun = typeof raw["note"] === "string";
+  const set = (
+    key:
+      "station" | "expectedArrival" | "arrivalPlatform" | "expectedDeparture" | "departurePlatform",
+    from: string,
+  ) => {
+    const value = optionalText(raw[from]);
+    if (value) result[key] = value;
+  };
+  set("station", "station");
+  set("expectedArrival", "expected_arrival");
+  set("arrivalPlatform", "arrival_platform");
+  set("expectedDeparture", "expected_departure");
+  set("departurePlatform", "departure_platform");
+  return result;
+}

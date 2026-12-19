@@ -5,6 +5,7 @@ import { Bus, Car, CircleX, Clock, RotateCcw, TrainFront, Volume2 } from "lucide
 import { useEffect, useRef, useState } from "react";
 import { z } from "zod";
 
+import { LiveCheck } from "@/components/live-check";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import {
@@ -101,8 +102,7 @@ function TripBoard() {
   const trip = findTrip(search.trip);
   const delayMinutes = Math.min(MAX_DELAY, Math.max(0, Math.round(search.delay)));
   const changeMinutes = CHANGE_CHOICES.includes(search.change) ? search.change : 20;
-  const language: LanguageCode =
-    WEB_LANGUAGES.find((l) => l.code === search.lang)?.code ?? "en";
+  const language: LanguageCode = WEB_LANGUAGES.find((l) => l.code === search.lang)?.code ?? "en";
   const sim: Simulation = { delayMinutes, cancelled: search.cancelled };
 
   const session = useQuery({
@@ -137,13 +137,15 @@ function TripBoard() {
   }, [saved.data, search.trip, navigate]);
 
   const saveTrip = useServerFn(saveMyTrip);
-  const save = useMutation({ mutationFn: (data: {
+  const save = useMutation({
+    mutationFn: (data: {
       tripId: string;
       delayMinutes: number;
       cancelled: boolean;
       changeMinutes: number;
       language: LanguageCode;
-    }) => saveTrip({ data }) });
+    }) => saveTrip({ data }),
+  });
   const { mutate: saveNow } = save;
   const lastSaved = useRef("");
   const tripId = trip?.id;
@@ -153,7 +155,17 @@ function TripBoard() {
     if (!email || !tripId || !saved.isFetched || lastSaved.current === signature) return;
     lastSaved.current = signature;
     saveNow({ tripId, delayMinutes, cancelled: search.cancelled, changeMinutes, language });
-  }, [email, tripId, saved.isFetched, signature, delayMinutes, search.cancelled, changeMinutes, language, saveNow]);
+  }, [
+    email,
+    tripId,
+    saved.isFetched,
+    signature,
+    delayMinutes,
+    search.cancelled,
+    changeMinutes,
+    language,
+    saveNow,
+  ]);
   const saveNote = !email
     ? "Sign in to keep this trip in your account."
     : save.isError
@@ -161,7 +173,10 @@ function TripBoard() {
       : save.isPending
         ? "Saving…"
         : save.isSuccess
-          ? saveNoteFor(save.data.newAlert, Boolean(trip) && tripStatus(trip as DemoTrip, sim, changeMinutes).verdict !== "safe")
+          ? saveNoteFor(
+              save.data.newAlert,
+              Boolean(trip) && tripStatus(trip as DemoTrip, sim, changeMinutes).verdict !== "safe",
+            )
           : "";
 
   function update(patch: Partial<z.infer<typeof Search>>) {
@@ -201,13 +216,17 @@ function TripBoard() {
       </header>
 
       <p className="border-risk/40 bg-risk/10 text-risk rounded-lg border px-4 py-3 text-sm">
-        <strong className="font-semibold">Demo data.</strong> These trips, times and prices are made
-        up to show how Raahi works. They are not live train or bus times.
+        <strong className="font-semibold">Demo data.</strong> The trips, times and prices in this
+        part are made up to show how Raahi works. For real trains, use "Check two real trains" lower
+        down.
       </p>
 
       <div className="mt-6 grid gap-6 lg:grid-cols-[22rem_minmax(0,1fr)]">
         <div className="space-y-6">
-          <section aria-labelledby="setup-title" className="bg-card border-border rounded-2xl border p-5">
+          <section
+            aria-labelledby="setup-title"
+            className="bg-card border-border rounded-2xl border p-5"
+          >
             <h2 id="setup-title" className="text-lg font-semibold">
               Set up your trip
             </h2>
@@ -337,6 +356,8 @@ function TripBoard() {
           </section>
         )}
       </div>
+
+      <LiveCheck signedIn={Boolean(email)} changeMinutes={changeMinutes} />
     </div>
   );
 }
@@ -403,9 +424,7 @@ function ActiveTrip(props: {
         ...prev,
         [key]: {
           text: result.text,
-          src: result.audioBase64
-            ? `data:${result.audioMime};base64,${result.audioBase64}`
-            : null,
+          src: result.audioBase64 ? `data:${result.audioMime};base64,${result.audioBase64}` : null,
         },
       }));
     },
@@ -490,7 +509,10 @@ function ActiveTrip(props: {
         </ol>
       </section>
 
-      <section aria-labelledby="alert-title" className="bg-card border-border rounded-2xl border p-5 sm:p-6">
+      <section
+        aria-labelledby="alert-title"
+        className="bg-card border-border rounded-2xl border p-5 sm:p-6"
+      >
         <h2 id="alert-title" className="text-lg font-semibold">
           Spoken alert
         </h2>
@@ -532,7 +554,10 @@ function ActiveTrip(props: {
       </section>
 
       {backups.length > 0 ? (
-        <section aria-labelledby="backups-title" className="bg-card border-border rounded-2xl border p-5 sm:p-6">
+        <section
+          aria-labelledby="backups-title"
+          className="bg-card border-border rounded-2xl border p-5 sm:p-6"
+        >
           <h2 id="backups-title" className="text-lg font-semibold">
             Backup routes, best first
           </h2>
