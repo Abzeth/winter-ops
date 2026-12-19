@@ -19,6 +19,8 @@ import { ExpandHost } from "../components/ui/ExpandCard";
 import { ReduceMotionSync, useEntranceReady } from "../lib/motion";
 import { navigationThemes, useAppColorScheme } from "../lib/theme";
 import { ToastHost } from "../components/ui/Toast";
+import { LovableApiGate } from "../components/lovable-api-gate";
+import { palette } from "../lib/theme";
 
 // Only Quick view has a document; the phone's type check has no DOM types.
 declare const document: {
@@ -84,14 +86,35 @@ export default function RootLayout() {
                 <LovablePreviewTextSelection />
                 <ReduceMotionSync />
                 <OSBridge />
-                <StatusBar style="auto" />
+                <StatusBar style="light" />
                 <ExpandHost>
-                  <Stack
-                    screenOptions={{
-                      headerShown: false,
-                      ...platformStackOptions,
-                    }}
-                  />
+                  <LovableApiGate>
+                    <Stack
+                      screenOptions={{
+                        headerShown: false,
+                        ...platformStackOptions,
+                        contentStyle: { backgroundColor: palette.dark.background },
+                        headerTintColor: palette.dark.foreground,
+                        headerTitleStyle: { color: palette.dark.foreground },
+                        headerShadowVisible: false,
+                        headerStyle: Platform.OS === "web" ? { backgroundColor: palette.dark.background } : undefined,
+                      }}
+                    >
+                      <Stack.Screen name="index" />
+                      <Stack.Screen
+                        name="language"
+                        options={{
+                          presentation: "formSheet",
+                          sheetAllowedDetents: [0.75, 1],
+                          sheetGrabberVisible: true,
+                          headerShown: true,
+                          title: "Language",
+                        }}
+                      />
+                      <Stack.Screen name="sign-in" options={{ presentation: "modal", headerShown: true, title: "Sign in" }} />
+                      <Stack.Screen name="account" options={{ presentation: "modal", headerShown: true, title: "Account" }} />
+                    </Stack>
+                  </LovableApiGate>
                 </ExpandHost>
                 <ToastHost />
               </ThemeProvider>

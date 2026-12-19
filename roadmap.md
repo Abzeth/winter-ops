@@ -1,0 +1,10 @@
+# Roadmap
+
+- [x] Voice assistant in English + 22 Indian languages (speak or type, spoken reply)
+- [x] Sign-in with email, account deletion
+- [ ] Save journeys and their legs by voice (database tables)
+- [ ] Connection risk engine with tests (safe / at risk / broken / cancelled) driven by saved journeys
+- [ ] Delay simulator, clearly labelled as simulated
+- [ ] Backup route suggestions (simulated data, labelled) and spoken alerts with history
+- [ ] Google sign-in
+- [ ] Waiting on the user: Firebase, AWS, RevenueCat, PostHog accounts and keys if they still want those services

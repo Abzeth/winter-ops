@@ -28,3 +28,11 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Project rules
+
+- The product is the Expo phone app in `expo/`; the root TanStack Start web app is only its backend. Why: the user chose a native app, and Flutter cannot be built here.
+- The phone reaches the backend only through zod-declared operations under `src/routes/api/public/` and the generated `expo/lib/api.gen.ts`. Why: installed builds depend on that contract.
+- Accounts are Lovable Cloud email accounts; every assistant operation requires sign-in. Why: AI calls bill the workspace and must not be callable anonymously.
+- Speech pipeline lives in `src/lib/assistant.server.ts` (listen, think, speak) on the Lovable AI Gateway; languages are listed in `src/lib/api-schemas/assistant.ts` and mirrored in `expo/lib/languages.ts`. Why: one place per side to add or change a language.
+- The assistant must never state live timings, delays, fares or saved/monitored journeys until those features exist. Why: the brief forbids presenting simulated or missing data as real.
