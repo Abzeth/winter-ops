@@ -1,0 +1,35 @@
+{
+  "configVersion": 0,
+  "apple": {
+    "info": {
+      "en-US": {
+        "title": "Raahi: Train Trip Assistant",
+        "subtitle": "Watch trips, check live trains",
+        "description": "Raahi helps you keep a train journey on track.\n\nWatch a trip and see its status as it unfolds. Check two real trains side by side, so you know where you stand before a connection gets tight.\n\nSet the minutes you need to change, and Raahi lines up backups, best first, in case a leg goes wrong. Try the demo simulator to see how it reacts when leg 1 runs into trouble.\n\nTalk to the assistant by voice, with suggested phrases to get you started. Choose your language, and sign in so the assistant stays yours alone.\n\nYour privacy matters. You can review your privacy details and delete your account from within the app at any time.\n\nDownload Raahi and travel with a backup plan.",
+        "keywords": [
+          "railway",
+          "commute",
+          "journey",
+          "transit",
+          "schedule",
+          "connection",
+          "voice",
+          "delay",
+          "planner",
+          "tracker",
+          "itinerary"
+        ],
+        "promoText": ""
+      }
+    }
+  },
+  "play": {
+    "info": {
+      "en-US": {
+        "title": "Raahi: Train Trip Assistant",
+        "shortDescription": "Watch train trips, check live trains and get backup options with a voice assista",
+        "fullDescription": "Raahi is a train trip assistant for travelers who want a plan B before things go wrong.\n\nWatch a trip\nSign in, pick a trip to watch, and follow its status. The app works out where each leg stands, so a delay does not catch you off guard.\n\nCheck real trains\nCompare two real trains to see whether a connection will hold. Enter the minutes you need to change, and the app takes that buffer into account.\n\nBackups, best first\nWhen a leg runs late or fails, the assistant lists alternative trains ranked from best to worst. A built-in demo simulator lets you pretend the first leg goes wrong and see how the backup list responds.\n\nTalk to your assistant\nUse your voice and try the suggested phrases to get started. You can pick your preferred language in the settings.\n\nYour account and privacy\nAn account keeps the assistant yours alone. From the account screen you can see which account you are signed in with, read your privacy information, and delete your account whenever you choose.\n\nFor commuters and long-distance riders alike, this tool turns a stressful journey into a manageable one. Install it, add a trip, and keep your connections under control."
+      }
+    }
+  }
+}
