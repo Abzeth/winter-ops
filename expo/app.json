@@ -38,7 +38,8 @@
       "package": "app.screenshotperfect.tzdgs6",
       "adaptiveIcon": {
         "foregroundImage": "./assets/icon.png"
-      }
+      },
+      "versionCode": 2
     }
   }
 }
