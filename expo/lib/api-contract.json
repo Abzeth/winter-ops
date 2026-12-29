@@ -340,7 +340,7 @@
     "src/lib/supabase-auth-api.server.ts": "sha256:c86f204e028cd834405e3e73045f139f12f423650c89774eb2a4857ccac9904e",
     "src/lib/trip-screens.server.ts": "sha256:35219f01234caf66a73fa2c5880c5ef7b42167f791cf80a3acb55947b3d08e90",
     "src/routes/api/public/account.ts": "sha256:07ca963171d37ba956b869a833671bbe627a0633a70d194309b1fb4632809880",
-    "src/routes/api/public/assistant.ts": "sha256:16a9d71bbf0466fc0c331364d5e813a8850f1566b92d3a92542738cfd3226d5c",
+    "src/routes/api/public/assistant.ts": "sha256:f45c2c6d6ee3b16e14d0273e9b6454fbadd499048b825432d566df0cf6273e31",
     "src/routes/api/public/live-check.ts": "sha256:aba3a9fab7879c802563c1fb91180eae2ecf98ec7536e5feeb85072ff5f4e16c",
     "src/routes/api/public/version.ts": "sha256:9e6b533b0f177cd0b45672d980691207ab4373b074d49f6cd377fa90dff88f9f"
   }
