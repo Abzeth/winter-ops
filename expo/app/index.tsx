@@ -57,7 +57,7 @@ const MAX_LISTEN_MS = 25_000;
 const STARTERS = [
   "Where is train 12637 right now?",
   "Which trains go from Chennai to Madurai tomorrow?",
-  "How is my saved trip?",
+  "Can I change from 12637 to 12635 at Tiruchirappalli?",
 ];
 
 const STATUS: Record<Phase, string> = {
@@ -267,7 +267,7 @@ export default function AssistantScreen() {
         className="mt-inset min-h-[52px] flex-row items-center gap-item rounded-control bg-secondary px-4 active:opacity-80"
       >
         <SymbolView {...symbolProps("tram")} size={20} tintColor={c.foreground} />
-        <Text className="flex-1 text-[17px] font-semibold text-foreground">Trips and live check</Text>
+        <Text className="flex-1 text-[17px] font-semibold text-foreground">Check two real trains</Text>
         <SymbolView {...symbolProps("chevron.right")} size={16} tintColor={c.mutedForeground} />
       </Pressable>
     </View>

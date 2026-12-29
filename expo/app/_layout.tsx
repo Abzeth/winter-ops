@@ -101,7 +101,7 @@ export default function RootLayout() {
                       }}
                     >
                       <Stack.Screen name="index" />
-                      <Stack.Screen name="trips" options={{ headerShown: true, title: "Trips" }} />
+                      <Stack.Screen name="trips" options={{ headerShown: true, title: "Live check" }} />
                       <Stack.Screen
                         name="language"
                         options={{

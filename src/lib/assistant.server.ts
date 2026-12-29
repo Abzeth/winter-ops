@@ -4,17 +4,6 @@ import type { AskAssistantInput, LanguageCode } from "./api-schemas/assistant";
 import type { z } from "zod/v4";
 import { pollySpeak, pollySpeaks } from "./aws.server";
 import { RAIL_TOOLS, runRailLookup } from "./railcore.server";
-import { savedTripLookup } from "./trip-store.server";
-
-// The traveller's own saved trip, kept in AWS DynamoDB.
-const SAVED_TRIP_TOOL = {
-  type: "function" as const,
-  name: "my_saved_trip",
-  description:
-    "Read the trip this traveller saved on the Raahi web page: its two legs, whether the change is safe, at risk, missed or cancelled, and ranked backup routes. Use when they ask about my trip, my journey, my connection or my backups without naming a train.",
-  parameters: { type: "object", properties: {}, additionalProperties: false },
-  strict: false as const,
-};
 
 interface Language {
   name: string;
@@ -113,7 +102,6 @@ function instructions(language: LanguageCode): string {
     "For a change between two trains with known numbers, use check_connection and report its verdict and gap. If the traveller only tells you times, work it out yourself: the gap is the next departure minus the new arrival of the earlier leg. A cancelled leg means the connection is cancelled. A gap below zero is broken. A gap smaller than the time the traveller needs to change (assume 20 minutes if they do not say, and tell them you assumed it) is at risk. Otherwise it is safe. Say the gap in minutes.",
     "When you give a live time or delay, say it is the expected time, and mention when the train last reported if that was more than 30 minutes ago. Times from trains_between are booked times, not live; say so. If a lookup reports a problem, say plainly that you could not get live information right now, and do not guess.",
     "If something you need is missing, ask one short question for it.",
-    "The traveller may have one saved trip, chosen on the Raahi web page. Read it with my_saved_trip. It is a demo trip: its times, prices, delay and backup routes are made up, so always say it is a demo trip and never present it as live train information.",
     "What you cannot do, and must say plainly when it comes up: you have no live bus timings, no real fares or seat availability; you cannot save or change a journey yourself or keep watching it in the background; you cannot send alerts or book tickets. Never invent a train, bus, departure time, platform, delay or price: state only what a lookup returned or the traveller told you.",
     "Do not discuss anything unrelated to travel; steer back kindly in one sentence.",
   ].join("\n");
@@ -145,7 +133,6 @@ export async function think(
   language: LanguageCode,
   history: { role: "user" | "assistant"; text: string }[],
   said: string,
-  userId: string,
 ): Promise<string> {
   const input: Input = [
     ...history.map((turn) => ({ role: turn.role, content: turn.text })),
@@ -159,7 +146,7 @@ export async function think(
       // A spoken reply has to come quickly; the sums here are small.
       reasoning: { effort: "low" },
       input,
-      tools: [...RAIL_TOOLS, SAVED_TRIP_TOOL],
+      tools: RAIL_TOOLS,
       // The last round must answer in words from what it already has.
       tool_choice: lookupsAllowed ? "auto" : "none",
     });
@@ -167,11 +154,7 @@ export async function think(
     if (calls.length === 0 || !lookupsAllowed) return reply;
 
     const outputs = await Promise.all(
-      calls.map((call) =>
-        call.name === SAVED_TRIP_TOOL.name
-          ? savedTripLookup(userId)
-          : runRailLookup(call.name, call.arguments),
-      ),
+      calls.map((call) => runRailLookup(call.name, call.arguments)),
     );
     calls.forEach((call, i) => {
       input.push({
@@ -241,7 +224,6 @@ export type Conversation =
 // One turn with the traveller: hear (or read) them, work out the answer, speak it. Used by the phone and the web page.
 export async function converse(
   input: z.output<typeof AskAssistantInput>,
-  userId: string,
 ): Promise<Conversation> {
   let heard = input.text ?? "";
   if (input.audioBase64) {
@@ -255,7 +237,7 @@ export async function converse(
     heard = await listen(audio, input.audioMime ?? "audio/m4a", input.language);
     if (!heard) return { ok: false, problem: "not_heard" };
   }
-  const reply = await think(input.language, input.history, heard, userId);
+  const reply = await think(input.language, input.history, heard);
   if (!reply) throw new Error("assistant returned an empty reply");
   const speech = await speak(reply, input.language);
   return {

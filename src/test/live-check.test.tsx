@@ -25,7 +25,13 @@ describe("Spoken live check", () => {
     });
     render(
       <QueryClientProvider client={new QueryClient()}>
-        <LiveCheck signedIn changeMinutes={20} language="hi" />
+        <LiveCheck
+          signedIn
+          changeMinutes={20}
+          changeChoices={[10, 20]}
+          onChangeMinutes={() => {}}
+          language="hi"
+        />
       </QueryClientProvider>,
     );
     fireEvent.change(screen.getByLabelText("Train you arrive on"), { target: { value: "12637" } });

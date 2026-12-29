@@ -25,7 +25,7 @@ const MAX_LISTEN_MS = 25_000;
 const STARTERS = [
   "Where is train 12637 right now?",
   "Which trains go from Chennai to Madurai tomorrow?",
-  "How is my saved trip?",
+  "Can I change from 12637 to 12635 at Tiruchirappalli?",
 ];
 
 const STATUS: Record<Phase, string> = {

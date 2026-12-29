@@ -7,6 +7,13 @@ import { useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import type { LanguageCode } from "@/lib/api-schemas/assistant";
 import type { z } from "zod/v4";
 
@@ -55,10 +62,14 @@ function TrainLine({
 export function LiveCheck({
   signedIn,
   changeMinutes,
+  changeChoices,
+  onChangeMinutes,
   language,
 }: {
   signedIn: boolean;
   changeMinutes: number;
+  changeChoices: number[];
+  onChangeMinutes: (minutes: number) => void;
   language: LanguageCode;
 }) {
   const [arriving, setArriving] = useState("");
@@ -111,8 +122,7 @@ export function LiveCheck({
       </div>
       <p className="text-muted-foreground mt-1 text-sm">
         Real train times, checked when you press the button. Trains only: there are no live bus or
-        cab backups. The result is read aloud in the language chosen in Talk or Trips. It uses the
-        change time from Trips ({changeMinutes} minutes).
+        cab backups. The result is read aloud in the language chosen in Talk.
       </p>
 
       {signedIn ? (
@@ -152,6 +162,21 @@ export function LiveCheck({
               value={departing}
               onChange={(e) => setDeparting(e.target.value)}
             />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="live-change">Time you need to change</Label>
+            <Select value={String(changeMinutes)} onValueChange={(v) => onChangeMinutes(Number(v))}>
+              <SelectTrigger id="live-change" className="w-full">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {changeChoices.map((m) => (
+                  <SelectItem key={m} value={String(m)}>
+                    {m} minutes
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </div>
           <div className="sm:col-span-3">
             <Button type="submit" disabled={run.isPending}>

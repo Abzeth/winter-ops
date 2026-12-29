@@ -10,4 +10,4 @@ import { converse } from "./assistant.server";
 export const askRaahi = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d) => AskAssistantInput.parse(d))
-  .handler(async ({ data, context }) => converse(data, context.userId));
+  .handler(async ({ data }) => converse(data));

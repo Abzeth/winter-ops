@@ -69,7 +69,7 @@ describe("Talk requests", () => {
     openTalk();
     fireEvent.click(screen.getByRole("button", { name: "Where is train 12637 right now?" }));
     await waitFor(() => expect(ask).toHaveBeenCalledTimes(1));
-    expect(screen.queryByRole("button", { name: "How is my saved trip?" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Can I change from 12637 to 12635 at Tiruchirappalli?" })).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Working it out" })).toBeDisabled();
   });
 });

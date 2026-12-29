@@ -19,9 +19,8 @@ Millions of travellers in India make journeys with a change of train. When the f
 | Section | What you can do |
 | --- | --- |
 | **Talk** | Tap the mic (or type) and ask about a train's live status, trains between two stations, or whether a connection between two trains is safe. Raahi answers in speech and text. |
-| **Trips** | Pick a two-leg demo trip and see a **Green / Amber / Red** connection status, ranked backup options, and a spoken alert. A Demo Simulator lets you delay or cancel the first leg to watch Raahi react. |
-| **Live check** | Enter two real train numbers and the station where you change. Raahi looks up both trains live and reads the result aloud. |
-| **Email alerts** | A saved trip is checked every 5 minutes on AWS; when its connection becomes at risk, an alert email is sent once per change. |
+| **Live check** | Enter two real train numbers, the station where you change and the minutes you need. Raahi looks up both trains live, shows **Green / Amber / Red** and reads the result aloud. |
+| **Accuracy** | Every live check is logged with its verdict; the real arrival and departure times are filled in later, and the page shows accuracy, missed connections caught and the false-alarm rate. |
 
 A free account is needed for the assistant and the live check, so that nobody can run up usage anonymously.
 
@@ -29,11 +28,9 @@ A free account is needed for the assistant and the live check, so that nobody ca
 
 Raahi listens and speaks in **English and all 22 official Indian languages**: Assamese, Bengali, Bodo, Dogri, Gujarati, Hindi, Kannada, Kashmiri, Konkani, Maithili, Malayalam, Manipuri, Marathi, Nepali, Odia, Punjabi, Sanskrit, Santali, Sindhi, Tamil, Telugu and Urdu.
 
-### What is real and what is demo
+### Only real train data
 
-- **Real:** train status, delays, platforms and the live two-train check come from [RailCore](https://railcore.tech) at the moment you ask.
-- **Demo:** the three trips in the Trips section (Chennai → Madurai, Mumbai → Kolhapur, Bengaluru → Ooty), their timings, and their bus and cab backups are seeded demo data. They are labelled as demo data everywhere they appear, including in the alert emails.
-- Raahi never states a train time, delay or platform unless a live lookup returned it or the traveller said it.
+Train status, delays, platforms and the live two-train check come from [RailCore](https://railcore.tech) at the moment you ask. Raahi never states a train time, delay or platform unless a live lookup returned it or the traveller said it. There are no demo or made-up trips in the app.
 
 ## How it works
 
@@ -43,17 +40,13 @@ Raahi listens and speaks in **English and all 22 official Indian languages**: As
                     \                          /
                  Raahi backend (TanStack Start server)
                  /          |             |          \
-        Speech in/out   Live trains   Saved trips   Accounts
+        Speech in/out   Live trains   Check log    Accounts
         AI Gateway +     RailCore      DynamoDB     Lovable Cloud
         Amazon Polly
-
-   Amazon EventBridge (every 5 min) -> AWS Lambda -> reads DynamoDB
-                                           |
-                                      Amazon SNS -> alert email
 ```
 
 1. **Listen** – your speech is turned into text.
-2. **Think** – the assistant decides which live lookups it needs (find a train, live status, trains between stations, check a connection, read the saved trip), runs them, and writes a short answer.
+2. **Think** – the assistant decides which live lookups it needs (find a train, live status, trains between stations, check a connection), runs them, and writes a short answer.
 3. **Speak** – the answer is turned into speech: Amazon Polly for English and Hindi, and a multilingual voice for the other languages.
 
 The connection rule is one small, tested function: a connection is **safe**, **at risk**, **broken** or **cancelled** depending on the gap between the first train's expected arrival and the second train's departure, compared with the minutes you need to change (20 by default).
@@ -62,13 +55,11 @@ The connection rule is one small, tested function: a connection is **safe**, **a
 
 | Service | Role in Raahi |
 | --- | --- |
-| **Amazon DynamoDB** | Table `raahi-trips`: one item per traveller with the saved trip, preferences and the last state already alerted. |
-| **AWS Lambda** | Function `raahi-trip-check` (`aws/trip-check.ts`): scans saved trips, applies the connection rule, ranks backups. |
-| **Amazon EventBridge** | Rule `raahi-trip-check-every-5-min` runs the Lambda on a schedule. |
-| **Amazon SNS** | Topic `raahi-alerts` emails the alert with the ranked backup summary. |
-| **Amazon Polly** | Neural voice for English (India) and Hindi replies and alerts. |
+| **Amazon DynamoDB** | Table `raahi-trips`: every live check a traveller runs is stored with its verdict, and later with what the trains really did. |
+| **Amazon Polly** | Neural voice for English (India) and Hindi replies and live check results. |
+| **AWS Lambda, Amazon EventBridge, Amazon SNS** | Function `raahi-trip-check` (`aws/trip-check.ts`), run every 5 minutes by rule `raahi-trip-check-every-5-min`, emails through topic `raahi-alerts` when a saved trip's connection changes. It was built for the earlier demo trips, which have been removed from the app, so it currently has no new trips to watch. |
 
-Everything is sized for the AWS free tier: on-demand DynamoDB, a short Lambda every 5 minutes, email instead of SMS, and each alert sent only once per change.
+Everything is sized for the AWS free tier: on-demand DynamoDB, a short Lambda every 5 minutes, and email instead of SMS.
 
 ## Tech stack
 
@@ -84,10 +75,10 @@ Everything is sized for the AWS free tier: on-demand DynamoDB, a short Lambda ev
 ```text
 src/
   routes/              website pages and the public API the phone calls
-  components/          Talk (mic) and Live check screens
+  components/          Talk (mic), Live check and Accuracy screens
   lib/connection.ts    the connection rule (safe / at risk / broken / cancelled)
-  lib/trips.ts         demo trips, status, backup ranking, alert wording
-  lib/trip-check.ts    decides when an alert email is due
+  lib/evaluation.ts    scores logged checks against what really happened
+  lib/trips.ts, lib/trip-check.ts   rules used only by the scheduled Lambda
   lib/assistant.server.ts   listen -> think -> speak
   lib/railcore.server.ts    live train lookups
   lib/aws.server.ts         DynamoDB and Polly
@@ -122,11 +113,11 @@ Build the Lambda bundle:
 bun run build:lambda
 ```
 
-**Note:** the pages open locally, but voice, live trains and saved trips need server-side keys that are deliberately not in this repository (`LOVABLE_API_KEY`, `AWS_API_KEY`, `UDC_RAILCORE_API_KEY`). The easiest way to try everything is the live website above.
+**Note:** the pages open locally, but voice, live trains and the check log need server-side keys that are deliberately not in this repository (`LOVABLE_API_KEY`, `AWS_API_KEY`, `UDC_RAILCORE_API_KEY`). The easiest way to try everything is the live website above.
 
 ## Known limits
 
-- Backups for real trains are not offered yet; ranked backups exist only for the demo trips.
+- Backup routes (another train, a bus or a cab) are not offered: there is no live source for them yet.
 - Speech recognition quality varies by language and has not been verified for every one of the 23.
 - RailCore's free plan allows a limited number of lookups per day, so live answers can run out on a busy day.
 - The phone app runs from source with Expo; it is not distributed through app stores.

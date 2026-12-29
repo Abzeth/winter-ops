@@ -3,15 +3,6 @@ import { streamResponse } from "@lovable.dev/ai-gateway";
 import type { LanguageCode } from "./api-schemas/assistant";
 import { LANGUAGES, bytesToBase64, speak } from "./assistant.server";
 import { liveAlertText, type LiveSpeech } from "./live-text";
-import { alertText, findTrip } from "./trips";
-
-export interface SpokenAlertInput {
-  tripId: string;
-  delayMinutes: number;
-  cancelled: boolean;
-  changeMinutes: number;
-  language: LanguageCode;
-}
 
 export interface SpokenAlert {
   text: string;
@@ -34,18 +25,6 @@ async function translate(english: string, language: LanguageCode): Promise<strin
   const text = out.trim();
   if (!text) throw new Error("alert translation came back empty");
   return text;
-}
-
-// The alert is worded here from the demo trip, never from text the browser sends.
-export async function makeSpokenAlert(input: SpokenAlertInput): Promise<SpokenAlert> {
-  const trip = findTrip(input.tripId);
-  if (!trip) throw new Error("Unknown demo trip");
-  const english = alertText(
-    trip,
-    { delayMinutes: input.delayMinutes, cancelled: input.cancelled },
-    input.changeMinutes,
-  );
-  return voiced(english, input.language);
 }
 
 // A live two-train check read aloud: worded here from the checked result's fields, not from free text.

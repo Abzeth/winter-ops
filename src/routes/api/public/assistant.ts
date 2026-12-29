@@ -12,9 +12,9 @@ export const Route = createFileRoute("/api/public/assistant")({
           "Hear the traveller (recording or typed text) and answer in their language, as text and speech.",
         input: AskAssistantInput,
         output: AskAssistantOutput,
-        handler: async ({ input, userId }) => {
+        handler: async ({ input }) => {
           const { converse } = await import("@/lib/assistant.server");
-          const turn = await converse(input, userId);
+          const turn = await converse(input);
           if (!turn.ok) {
             if (turn.problem === "unreadable") throw apiError(400, "Recording could not be read");
             if (turn.problem === "too_short") throw apiError(422, "Recording too short");
