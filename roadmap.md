@@ -13,6 +13,7 @@
 - [x] Web page: mic to talk to Raahi in the browser (same assistant as the phone app)
 - [x] Phone app: Trips screen (demo trips, status, Demo Simulator, backups, spoken alert) and spoken live two-train check, opened from the home screen
 - [x] Web page reshaped like the user's recording: Talk is the first screen (greeting, conversation, docked mic, language chip, type toggle); Trips and Live check are sections beside it
+- [x] Research log: every signed-in Live check verdict is saved with its time, completed later with real RailCore times, and scored in the Accuracy section (accuracy, missed connections caught, false-alarm rate); web only, per account
 - [ ] Save journeys and their legs by voice (database tables)
 - [ ] Connection risk engine with tests (safe / at risk / broken / cancelled) driven by saved journeys
 - [ ] Delay simulator, clearly labelled as simulated

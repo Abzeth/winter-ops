@@ -12,9 +12,9 @@ export const Route = createFileRoute("/api/public/live-check")({
           "Check from live RailCore data whether a change between two real trains works, and read the result aloud.",
         input: CheckLiveTrainsInput,
         output: CheckLiveTrainsOutput,
-        handler: async ({ input }) => {
+        handler: async ({ input, userId }) => {
           const { liveTrainCheck } = await import("@/lib/trip-screens.server");
-          return liveTrainCheck(input);
+          return liveTrainCheck(input, userId);
         },
       }),
     ),

@@ -5,6 +5,7 @@ import { Bus, Car, CircleX, Clock, RotateCcw, TrainFront, Volume2 } from "lucide
 import { useEffect, useRef, useState } from "react";
 import { z } from "zod";
 
+import { Evaluation } from "@/components/evaluation";
 import { LiveCheck } from "@/components/live-check";
 import { Talk } from "@/components/talk";
 import { Button } from "@/components/ui/button";
@@ -44,7 +45,7 @@ const Search = z.object({
   cancelled: z.boolean().default(false).catch(false),
   change: z.number().default(20).catch(20),
   lang: z.string().default("en").catch("en"),
-  // talk | trips | live
+  // talk | trips | live | accuracy
   view: z.string().default("talk").catch("talk"),
 });
 
@@ -71,6 +72,7 @@ const VIEWS = [
   { id: "talk", label: "Talk" },
   { id: "trips", label: "Trips" },
   { id: "live", label: "Live check" },
+  { id: "accuracy", label: "Accuracy" },
 ] as const;
 
 const CHANGE_CHOICES = [10, 15, 20, 30];
@@ -227,7 +229,7 @@ function TripBoard() {
         )}
       </header>
 
-      <nav aria-label="Sections" className="mb-6 flex gap-2">
+      <nav aria-label="Sections" className="mb-6 flex flex-wrap gap-2">
         {VIEWS.map((v) => (
           <Link
             key={v.id}
@@ -405,6 +407,8 @@ function TripBoard() {
       {view === "live" ? (
         <LiveCheck signedIn={Boolean(email)} changeMinutes={changeMinutes} language={language} />
       ) : null}
+
+      {view === "accuracy" ? <Evaluation signedIn={Boolean(email)} email={email} /> : null}
     </div>
   );
 }

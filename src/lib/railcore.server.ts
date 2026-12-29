@@ -54,6 +54,8 @@ interface LiveStation {
   delay_arrival_minutes?: number;
   delay_departure_minutes?: number;
   platform_number?: string;
+  actual_arrival?: string;
+  actual_departure?: string;
   has_arrived?: boolean;
   has_departed?: boolean;
   is_stopping?: boolean;
@@ -431,6 +433,39 @@ export async function runRailLookup(name: string, rawArguments: string): Promise
           ? "the live train service has reached its limit for now; try again later"
           : "the live train service could not be reached just now";
     return JSON.stringify({ problem });
+  }
+}
+
+export interface RunAtStation {
+  // False when RailCore has no such run, or the train does not stop at the station.
+  found: boolean;
+  cancelled: boolean;
+  // Reported real times, with their Indian time offset; missing until they happen.
+  arrivedAt?: string;
+  departedAt?: string;
+}
+
+// What one dated run of a train really did at a station. null: the service could not answer just now.
+export async function runAtStation(
+  trainNumber: string,
+  runDate: string,
+  station: string,
+): Promise<RunAtStation | null> {
+  try {
+    const train = await liveTrain(trainNumber, runDate);
+    if (isCancelled(train)) return { found: true, cancelled: true };
+    const stop = findStop(train, station);
+    if (!stop) return { found: false, cancelled: false };
+    const out: RunAtStation = { found: true, cancelled: false };
+    if (stop.actual_arrival) out.arrivedAt = stop.actual_arrival;
+    if (stop.actual_departure) out.departedAt = stop.actual_departure;
+    return out;
+  } catch (error) {
+    if (error instanceof RailcoreError && (error.status === 404 || error.status === 400)) {
+      return { found: false, cancelled: false };
+    }
+    if (!(error instanceof RailcoreError)) console.error("run lookup failed", error);
+    return null;
   }
 }
 

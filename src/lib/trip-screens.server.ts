@@ -2,6 +2,7 @@
 import type { z } from "zod/v4";
 
 import { makeSpokenLiveResult } from "./alerts.server";
+import { logLiveCheck } from "./check-log.server";
 import type {
   CheckLiveTrainsInput,
   CheckLiveTrainsOutput,
@@ -119,8 +120,16 @@ const COLOURS = { safe: "green", at_risk: "amber", broken: "red", cancelled: "re
 
 export async function liveTrainCheck(
   input: z.output<typeof CheckLiveTrainsInput>,
+  // The signed-in traveller, whose research log receives the verdict.
+  userId?: string,
 ): Promise<z.input<typeof CheckLiveTrainsOutput>> {
   const result = await liveConnection(input);
+  // Logged while the voice is made; a failed log never fails the check.
+  const logged = userId
+    ? logLiveCheck(userId, input, result).catch((error: unknown) => {
+        console.error("live check could not be logged", error);
+      })
+    : null;
   const base = {
     arriving: trainLine(result.arriving),
     departing: trainLine(result.departing),
@@ -146,6 +155,7 @@ export async function liveTrainCheck(
     // The written result still stands when the voice cannot be made.
     console.error("live result could not be spoken", error);
   }
+  await logged;
   const line = (label: string, time: string | undefined, platform: string | undefined) =>
     time ? `${label} ${time.slice(-5)}${platform ? `, platform ${platform}` : ""}` : null;
   return {

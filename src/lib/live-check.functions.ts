@@ -8,4 +8,4 @@ import { liveTrainCheck } from "./trip-screens.server";
 export const checkLiveConnection = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d) => CheckLiveTrainsInput.parse(d))
-  .handler(async ({ data }) => liveTrainCheck(data));
+  .handler(async ({ data, context }) => liveTrainCheck(data, context.userId));
