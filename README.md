@@ -78,7 +78,7 @@ src/
   components/          Talk (mic), Live check and Accuracy screens
   lib/connection.ts    the connection rule (safe / at risk / broken / cancelled)
   lib/evaluation.ts    scores logged checks against what really happened
-  lib/trips.ts, lib/trip-check.ts   rules used only by the scheduled Lambda
+  lib/trips.ts, lib/trip-check.ts   earlier demo-trip rules, kept only for the scheduled Lambda and an older phone build
   lib/assistant.server.ts   listen -> think -> speak
   lib/railcore.server.ts    live train lookups
   lib/aws.server.ts         DynamoDB and Polly

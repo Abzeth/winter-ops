@@ -32,7 +32,7 @@ use the editor.
 ## Project rules
 
 - Two products share one backend: the Expo phone app in `expo/` and the web pages in `src/routes/`; both offer the voice assistant and the live two-train check. Why: the user asked for everything in both places.
-- The app shows no demo or simulated trips: nothing in `src/routes/`, `src/components/` or `expo/` may present made-up trains, times or prices. `src/lib/trips.ts` and `src/lib/trip-check.ts` remain only because the deployed Lambda is built from them. Why: the user asked for all demos to be removed.
+- The app shows no demo or simulated trips: nothing in `src/routes/index.tsx`, `src/components/`, the assistant or `expo/` may present made-up trains, times or prices. The demo operations `getTripBoard`, `watchTrip` and `speakTripAlert` (and `src/lib/trips.ts`, `trip-store.server.ts`) stay on the backend only because an uploaded Android 1.0.0 build and the deployed Lambda still use them; remove them once the user agrees to drop that build. Why: the user asked for all demos to be removed, and a publish must not break an uploaded build unasked.
 - AWS is reached only server-side through the `aws` connector gateway (`src/lib/aws.server.ts`). New, changed or removed AWS resources need the user's go-ahead first. Why: the user chose AWS on a free-tier budget.
 - The phone reaches the backend only through zod-declared operations under `src/routes/api/public/` and the generated `expo/lib/api.gen.ts`. Why: installed builds depend on that contract.
 - Accounts are Lovable Cloud email accounts; every assistant operation requires sign-in. Why: AI calls bill the workspace and must not be callable anonymously.

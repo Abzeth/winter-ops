@@ -15,6 +15,7 @@
 - [x] Web page reshaped like the user's recording: Talk is the first screen (greeting, conversation, docked mic, language chip, type toggle); Trips and Live check are sections beside it
 - [x] Research log: every signed-in Live check verdict is saved with its time, completed later with real RailCore times, and scored in the Accuracy section (accuracy, missed connections caught, false-alarm rate); web only, per account
 - [x] All demos removed (29 Dec): no demo trips, simulator, backups or saved-trip answers on the website, phone app or in Talk; Live check has its own change-time picker
+- [ ] Waiting on the user: agree to drop the uploaded Android 1.0.0 build, so the last demo operations can be deleted from the backend
 - [ ] Waiting on the user: switch off or keep the AWS scheduled email check (Lambda, EventBridge rule, SNS), which now has no trips to watch
 - [ ] Save journeys and their legs by voice (database tables)
 - [ ] Connection risk engine with tests (safe / at risk / broken / cancelled) driven by saved journeys

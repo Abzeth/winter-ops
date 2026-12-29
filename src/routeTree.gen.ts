@@ -14,6 +14,9 @@ import { Route as AuthRouteImport } from './routes/auth'
 import { Route as ApiPublicAccountRouteImport } from './routes/api/public/account'
 import { Route as ApiPublicAssistantRouteImport } from './routes/api/public/assistant'
 import { Route as ApiPublicLiveCheckRouteImport } from './routes/api/public/live-check'
+import { Route as ApiPublicTripAlertRouteImport } from './routes/api/public/trip-alert'
+import { Route as ApiPublicTripBoardRouteImport } from './routes/api/public/trip-board'
+import { Route as ApiPublicTripWatchRouteImport } from './routes/api/public/trip-watch'
 import { Route as ApiPublicVersionRouteImport } from './routes/api/public/version'
 
 const IndexRoute = IndexRouteImport.update({
@@ -41,6 +44,21 @@ const ApiPublicLiveCheckRoute = ApiPublicLiveCheckRouteImport.update({
   path: '/api/public/live-check',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicTripAlertRoute = ApiPublicTripAlertRouteImport.update({
+  id: '/api/public/trip-alert',
+  path: '/api/public/trip-alert',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicTripBoardRoute = ApiPublicTripBoardRouteImport.update({
+  id: '/api/public/trip-board',
+  path: '/api/public/trip-board',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicTripWatchRoute = ApiPublicTripWatchRouteImport.update({
+  id: '/api/public/trip-watch',
+  path: '/api/public/trip-watch',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicVersionRoute = ApiPublicVersionRouteImport.update({
   id: '/api/public/version',
   path: '/api/public/version',
@@ -53,6 +71,9 @@ export interface FileRoutesByFullPath {
   '/api/public/account': typeof ApiPublicAccountRoute
   '/api/public/assistant': typeof ApiPublicAssistantRoute
   '/api/public/live-check': typeof ApiPublicLiveCheckRoute
+  '/api/public/trip-alert': typeof ApiPublicTripAlertRoute
+  '/api/public/trip-board': typeof ApiPublicTripBoardRoute
+  '/api/public/trip-watch': typeof ApiPublicTripWatchRoute
   '/api/public/version': typeof ApiPublicVersionRoute
 }
 export interface FileRoutesByTo {
@@ -61,6 +82,9 @@ export interface FileRoutesByTo {
   '/api/public/account': typeof ApiPublicAccountRoute
   '/api/public/assistant': typeof ApiPublicAssistantRoute
   '/api/public/live-check': typeof ApiPublicLiveCheckRoute
+  '/api/public/trip-alert': typeof ApiPublicTripAlertRoute
+  '/api/public/trip-board': typeof ApiPublicTripBoardRoute
+  '/api/public/trip-watch': typeof ApiPublicTripWatchRoute
   '/api/public/version': typeof ApiPublicVersionRoute
 }
 export interface FileRoutesById {
@@ -70,6 +94,9 @@ export interface FileRoutesById {
   '/api/public/account': typeof ApiPublicAccountRoute
   '/api/public/assistant': typeof ApiPublicAssistantRoute
   '/api/public/live-check': typeof ApiPublicLiveCheckRoute
+  '/api/public/trip-alert': typeof ApiPublicTripAlertRoute
+  '/api/public/trip-board': typeof ApiPublicTripBoardRoute
+  '/api/public/trip-watch': typeof ApiPublicTripWatchRoute
   '/api/public/version': typeof ApiPublicVersionRoute
 }
 export interface FileRouteTypes {
@@ -80,6 +107,9 @@ export interface FileRouteTypes {
     | '/api/public/account'
     | '/api/public/assistant'
     | '/api/public/live-check'
+    | '/api/public/trip-alert'
+    | '/api/public/trip-board'
+    | '/api/public/trip-watch'
     | '/api/public/version'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -88,6 +118,9 @@ export interface FileRouteTypes {
     | '/api/public/account'
     | '/api/public/assistant'
     | '/api/public/live-check'
+    | '/api/public/trip-alert'
+    | '/api/public/trip-board'
+    | '/api/public/trip-watch'
     | '/api/public/version'
   id:
     | '__root__'
@@ -96,6 +129,9 @@ export interface FileRouteTypes {
     | '/api/public/account'
     | '/api/public/assistant'
     | '/api/public/live-check'
+    | '/api/public/trip-alert'
+    | '/api/public/trip-board'
+    | '/api/public/trip-watch'
     | '/api/public/version'
   fileRoutesById: FileRoutesById
 }
@@ -105,6 +141,9 @@ export interface RootRouteChildren {
   ApiPublicAccountRoute: typeof ApiPublicAccountRoute
   ApiPublicAssistantRoute: typeof ApiPublicAssistantRoute
   ApiPublicLiveCheckRoute: typeof ApiPublicLiveCheckRoute
+  ApiPublicTripAlertRoute: typeof ApiPublicTripAlertRoute
+  ApiPublicTripBoardRoute: typeof ApiPublicTripBoardRoute
+  ApiPublicTripWatchRoute: typeof ApiPublicTripWatchRoute
   ApiPublicVersionRoute: typeof ApiPublicVersionRoute
 }
 
@@ -145,6 +184,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicLiveCheckRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/trip-alert': {
+      id: '/api/public/trip-alert'
+      path: '/api/public/trip-alert'
+      fullPath: '/api/public/trip-alert'
+      preLoaderRoute: typeof ApiPublicTripAlertRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/trip-board': {
+      id: '/api/public/trip-board'
+      path: '/api/public/trip-board'
+      fullPath: '/api/public/trip-board'
+      preLoaderRoute: typeof ApiPublicTripBoardRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/trip-watch': {
+      id: '/api/public/trip-watch'
+      path: '/api/public/trip-watch'
+      fullPath: '/api/public/trip-watch'
+      preLoaderRoute: typeof ApiPublicTripWatchRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/version': {
       id: '/api/public/version'
       path: '/api/public/version'
@@ -161,6 +221,9 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicAccountRoute: ApiPublicAccountRoute,
   ApiPublicAssistantRoute: ApiPublicAssistantRoute,
   ApiPublicLiveCheckRoute: ApiPublicLiveCheckRoute,
+  ApiPublicTripAlertRoute: ApiPublicTripAlertRoute,
+  ApiPublicTripBoardRoute: ApiPublicTripBoardRoute,
+  ApiPublicTripWatchRoute: ApiPublicTripWatchRoute,
   ApiPublicVersionRoute: ApiPublicVersionRoute,
 }
 export const routeTree = rootRouteImport
